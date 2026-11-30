@@ -1612,7 +1612,7 @@ button.program-row:hover, button.program-row.is-active { background:var(--surfac
 .cap-feedback { font-size:13px!important; color:var(--muted); margin-top:12px; min-height:40px; }
 @media(max-width:960px) {
   .hero-chapter { padding:24px 0 56px; }
-  .hero-grid { gap:230px; }
+  .hero-grid { gap:var(--hero-grid-mobile-gap,230px); }
   .hero-copy { max-width:550px; }
   .hero-stage { max-width:550px; width:100%; margin-inline:auto; }
 }
@@ -1666,17 +1666,28 @@ button.program-row:hover, button.program-row.is-active { background:var(--surfac
 /* Brand mark in the empty middle of the hero: particles (default) or glass, drawn by components/hero-object.
    Desktop layout only; the mobile hero fills that space with the composer. translate is used instead of
    transform so the scroll fade on .hero-object (GSAP sets transform) keeps it centred. */
-.hero-object { display:none; }
+.hero-object { --hero-object-size:clamp(150px,44vw,210px); display:none; }
+.hero-object-canvas { display:block; width:100%; height:100%; touch-action:pan-y; opacity:0; transition:opacity 900ms var(--ease-out); }
+.hero-object[data-state="ready"] .hero-object-canvas { opacity:1; }
+.hero-object[data-state="error"], .hero-object[data-state="unsupported"] { display:none; }
 @media (min-width:961px) {
   .hero-object {
+    --hero-object-size:clamp(260px, 26vw, 380px);
     display:block; position:absolute; left:50%; top:37%;
-    width:clamp(260px, 26vw, 380px); aspect-ratio:1 / 1;
-    translate:-50% -50%;
+    width:var(--hero-object-size); height:var(--hero-object-size);
+    margin:calc(var(--hero-object-size) / -2) 0 0 calc(var(--hero-object-size) / -2);
     z-index:1; pointer-events:auto;
   }
-  .hero-object-canvas { display:block; width:100%; height:100%; touch-action:pan-y; opacity:0; transition:opacity 900ms var(--ease-out); }
-  .hero-object[data-state="ready"] .hero-object-canvas { opacity:1; }
-  .hero-object[data-state="error"], .hero-object[data-state="unsupported"] { display:none; }
+}
+@media (max-width:960px) {
+  /* 手机端：放在文案和「你想做出什么？」输入框之间，位置由 site.js 按文案高度写进 --composer-mobile-top。
+     居中用左右 auto 外边距，同样不写 transform，避免和 GSAP 的滚动淡出抢属性。 */
+  .hero-object {
+    display:block; position:absolute; left:0; right:0; z-index:2; pointer-events:auto;
+    top:calc(var(--composer-mobile-top, 470px) - var(--hero-object-size) - 40px);
+    width:var(--hero-object-size); height:var(--hero-object-size);
+    margin-inline:auto;
+  }
 }
 
 /* Course details: a quiet editorial extension of the program index. */
