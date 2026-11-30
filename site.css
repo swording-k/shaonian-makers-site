@@ -1887,5 +1887,8 @@ html.course-dialog-open { overflow: hidden; }
 }
 
 .course-poster { margin:0; border-bottom:1px solid #e4ebf6; background:#f6f8fc; }
+.poster-pair { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,2vw,28px); padding:clamp(22px,3.4vw,48px) clamp(28px,5vw,72px); }
+.poster-pair img { width:100%; height:auto; display:block; border-radius:14px; box-shadow:0 18px 44px rgba(11,32,73,.14); }
+@media (max-width:720px) { .poster-pair { grid-template-columns:1fr; } }
 .course-poster img { display:block; width:100%; height:auto; }
 .course-poster figcaption { padding:14px clamp(28px,5vw,72px) 22px; font-size:.92rem; color:#627089; line-height:1.8; }
