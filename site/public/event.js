@@ -52,14 +52,59 @@
     return [state, end && start !== end ? `${start} 至 ${end}` : start].filter(Boolean).join(' · ');
   }
 
+  /* 照片墙：点击任意一张打开灯箱，原图尺寸查看。 */
+  function openLightbox(src, alt) {
+    const dialog = el('event-lightbox');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    const image = el('event-lightbox-img');
+    image.src = src;
+    image.alt = alt || '';
+    dialog.showModal();
+  }
+
+  function renderGallery(event) {
+    const gallery = el('event-gallery');
+    if (!gallery) return 0;
+    const photos = Array.isArray(event.photos) ? event.photos : [];
+    gallery.replaceChildren();
+    gallery.hidden = !photos.length;
+    for (const photo of photos) {
+      const figure = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = photo.src;
+      img.alt = photo.alt || `${event.title}现场照片`;
+      if (photo.w && photo.h) {
+        img.width = photo.w;
+        img.height = photo.h;
+      }
+      img.loading = 'eager';
+      img.decoding = 'sync';
+      img.fetchPriority = 'high';
+      img.addEventListener('click', () => openLightbox(photo.src, img.alt));
+      figure.append(img);
+      gallery.append(figure);
+    }
+    return photos.length;
+  }
+
   function render(event, real = false) {
+    el('general-event').hidden = false;
     el('event-detail-title').textContent = event.title;
-    el('event-detail-meta').textContent = real ? metadata(event) : event.meta;
-    el('event-detail-summary').textContent = real ? (event.body || '活动介绍待补充。').slice(0, 120) : event.summary;
-    el('event-detail-body').textContent = real ? (event.body || '正文待补充。') : event.body;
+    el('event-detail-meta').textContent = real ? (event.date || metadata(event)) : event.meta;
+    el('event-detail-summary').textContent = real
+      ? (event.summary || (event.body ? event.body.slice(0, 120) : '活动介绍待补充。'))
+      : event.summary;
+    el('event-detail-body').textContent = real ? (event.body || '') : event.body;
     document.title = `${event.title}｜少年创想家`;
 
-    if (!real) return;
+    if (!real) {
+      const gallery = el('event-gallery');
+      if (gallery) gallery.hidden = true;
+      return;
+    }
+
+    renderGallery(event);
+
     const article = httpsUrl(event.articleUrl, 'mp.weixin.qq.com');
     const signup = !event.cancelled && !event.postponed && Date.now() < event.start ? httpsUrl(event.signupUrl) : '';
     const articleLink = el('event-article');
@@ -68,10 +113,30 @@
     signupLink.hidden = !signup;
     if (article) articleLink.href = article;
     if (signup) signupLink.href = signup;
+
+    const channels = httpsUrl(event.channelsUrl, 'weixin.qq.com');
+    const channelsLink = el('event-channels');
+    channelsLink.hidden = !channels;
+    if (channels) channelsLink.href = channels;
+
     const audio = httpsUrl(event.audioUrl);
     const player = el('event-detail-audio');
     player.hidden = !audio;
     if (audio) player.src = audio;
+  }
+
+  async function readPastEvents() {
+    if (standalone) {
+      try {
+        return JSON.parse(el('offline-past-events')?.textContent || '{}').events || [];
+      } catch { return []; }
+    }
+    try {
+      const response = await fetch('./data/past-events.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('往期活动读取失败');
+      const result = await response.json();
+      return Array.isArray(result.events) ? result.events : [];
+    } catch { return []; }
   }
 
   async function load() {
@@ -83,10 +148,26 @@
     }
     const pathMatch = location.pathname.match(/\/events\/([^/]+)\/?$/);
     const slug = params.get('slug') || (pathMatch ? decodeURIComponent(pathMatch[1]) : '');
-    if (!slug || standalone || staticHosting) {
-      render(samples.recruit);
+    if (!slug) {
+      render(samples.recap);
       return;
     }
+
+    const past = await readPastEvents();
+    const history = past.find((item) => item.id === slug);
+    if (history) {
+      render(history, true);
+      return;
+    }
+
+    if (staticHosting) {
+      el('event-detail-title').textContent = '暂时找不到这个活动';
+      el('event-detail-meta').textContent = '内容不可用或活动尚未发布';
+      el('event-detail-summary').textContent = '请返回活动列表查看当前公开的内容。';
+      el('event-detail-body').textContent = '';
+      return;
+    }
+
     try {
       const response = await fetch('/api/events', { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error('活动读取失败');
@@ -101,6 +182,14 @@
       el('event-detail-body').textContent = '';
     }
   }
+
+  const lightbox = el('event-lightbox');
+  if (lightbox) {
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox) lightbox.close();
+    });
+  }
+  el('event-lightbox-close')?.addEventListener('click', () => lightbox?.close());
 
   load();
 })();

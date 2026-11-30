@@ -19,16 +19,25 @@
   </header>
 
   <main class="frame event-detail">
-    <h1 class="event-detail-title" id="event-detail-title">活动招募 · 页面示例</h1>
-    <p class="event-detail-meta" id="event-detail-meta">页面示例 · 非真实活动</p>
-    <p class="event-detail-summary" id="event-detail-summary">这里将展示活动主题、流程、适龄范围与参与方式。</p>
-    <div class="event-detail-body" id="event-detail-body">这是活动介绍页面的版式示例，并非真实活动。正式内容发布后，这里会显示对应活动的完整介绍。</div>
-    <audio id="event-detail-audio" controls preload="none" hidden></audio>
-    <div class="event-detail-actions" id="event-detail-actions">
-      <a class="ghost" id="event-article" hidden>阅读公众号原文</a>
-      <a class="ghost" id="event-signup" hidden>前往报名</a>
+    <div id="general-event">
+      <h1 class="event-detail-title" id="event-detail-title">活动回顾 · 页面示例</h1>
+      <p class="event-detail-meta" id="event-detail-meta">页面示例 · 非真实活动</p>
+      <p class="event-detail-summary" id="event-detail-summary">这里将汇总现场记录、孩子的作品与活动复盘。</p>
+      <div class="event-gallery" id="event-gallery" hidden></div>
+      <div class="event-detail-body" id="event-detail-body">这是活动回顾页面的版式示例，并非真实活动。正式内容发布后，这里会显示现场照片与活动记录。</div>
+      <audio id="event-detail-audio" controls preload="none" hidden></audio>
+      <div class="event-detail-actions" id="event-detail-actions">
+        <a class="ghost" id="event-channels" hidden target="_blank" rel="noopener noreferrer">观看视频号</a>
+        <a class="ghost" id="event-article" hidden>阅读公众号原文</a>
+        <a class="ghost" id="event-signup" hidden>前往报名</a>
+      </div>
     </div>
   </main>
+
+  <dialog class="event-lightbox" id="event-lightbox" aria-label="查看活动照片">
+    <button type="button" class="event-lightbox-close" id="event-lightbox-close" aria-label="关闭">×</button>
+    <img id="event-lightbox-img" alt="">
+  </dialog>
 
   <footer class="site-footer">
     <div class="frame footer-inner">

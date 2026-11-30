@@ -60,6 +60,44 @@
     updateOceanLayout();
   }
 
+  /* 首屏中央的品牌标：粒子（默认）或玻璃，?hero=glass 切换。只在桌面布局挂载，
+     页面 load 之后再取 three.js 包，不抢首屏。 */
+  function initHeroObject() {
+    const host = el('hero-object');
+    if (!host) return;
+    const desktop = window.matchMedia('(min-width: 961px)');
+    const variant = new URLSearchParams(location.search).get('hero') === 'glass' ? 'glass' : 'particle';
+    let loaded = false;
+    const load = () => {
+      if (loaded) return;
+      loaded = true;
+      const mount = () => window.HeroObject?.mount(host, { variant, src: './assets/brand-wave-512.png' });
+      const offlineBundle = el('offline-hero-object');
+      if (offlineBundle) {
+        const script = document.createElement('script');
+        script.textContent = offlineBundle.textContent;
+        document.head.append(script);
+        mount();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = host.dataset.src;
+      script.onload = mount;
+      script.onerror = () => { host.dataset.state = 'error'; };
+      document.head.append(script);
+    };
+    const schedule = () => {
+      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2500 });
+      else setTimeout(load, 800);
+    };
+    if (!desktop.matches) {
+      desktop.addEventListener('change', (event) => { if (event.matches) schedule(); }, { once: true });
+      return;
+    }
+    if (document.readyState === 'complete') schedule();
+    else addEventListener('load', schedule, { once: true });
+  }
+
   function initCapabilityScenes() {
     if (!window.DeepAgentUI) return;
     const composer = window.DeepAgentUI.mountComposer(el('cap-composer'), {
@@ -113,16 +151,16 @@
     observer.observe(section);
   }
 
-  /* 活动卡片读取 ./data/events.json，由飞书活动表同步生成（site/tools/sync-feishu-events.mjs）。
-     第一期一日营回顾是真实素材，固定留在往期，不依赖活动表。 */
-  const BUILTIN_PAST = {
-    real: true,
-    title: '第一期 · 11 月青少年 AI 线下一日营',
-    date: '2026 年 11 月 22 日',
-    excerpt: '一天时间，孩子们把自己的点子做成了能运行的作品。点开看这次活动的现场视频。',
-    image: './assets/event-2026-11-22.jpg',
-    href: 'https://weixin.qq.com/sph/AwtVM1OP01',
-  };
+  /* 活动卡片读两份数据：
+     ./data/events.json —— 飞书活动表同步生成（site/tools/sync-feishu-events.mjs），只放近期场次；
+     ./data/past-events.json —— 往期回顾，人工/素材工作流维护，带现场照片和视频号链接。
+     有 photos 的往期活动点开进站内回顾页，没有的按链接直跳。 */
+  function eventHref(event) {
+    if (event.id && Array.isArray(event.photos) && event.photos.length) {
+      return (standalone ? './event-demo.html?slug=' : './event.html?slug=') + encodeURIComponent(event.id);
+    }
+    return event.channelsUrl || event.href || event.articleUrl || event.signupUrl || '';
+  }
 
   function timeLabel(value) {
     if (!value) return '';
@@ -140,14 +178,17 @@
   }
 
   function eventCard(event) {
-    const href = event.href || event.articleUrl || event.channelsUrl || event.signupUrl || '';
-    const image = event.image || event.cover || '';
+    const href = eventHref(event);
+    const image = event.cover || event.image || '';
     const item = document.createElement(href ? 'a' : 'div');
     item.className = 'event-item' + (image ? ' has-cover' : '') + (href ? '' : ' is-static');
     if (href) {
       item.href = href;
-      item.target = '_blank';
-      item.rel = 'noopener noreferrer';
+      const internal = event.sameTab || (event.id && Array.isArray(event.photos) && event.photos.length);
+      if (!internal) {
+        item.target = '_blank';
+        item.rel = 'noopener noreferrer';
+      }
     }
 
     if (image) {
@@ -190,7 +231,7 @@
     return note;
   }
 
-  function renderEvents(events) {
+  function renderEvents(events, history = []) {
     const near = [];
     const past = [];
     const now = Date.now();
@@ -203,29 +244,41 @@
     el('upcoming').replaceChildren(...(near.length
       ? near.map(eventCard)
       : [emptyNotice('近期暂无公开场次，新一期排期会在这里和公众号同步。')]));
-    el('past').replaceChildren(...[BUILTIN_PAST, ...past].map(eventCard));
+    const allPast = [...history, ...past];
+    el('past').replaceChildren(...(allPast.length
+      ? allPast.map(eventCard)
+      : [emptyNotice('还没有公开的活动回顾。')]));
   }
 
   async function loadEvents() {
+    const readJson = async (path) => {
+      const response = await fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(path);
+      return response.json();
+    };
+
     if (standalone) {
-      el('event-source').textContent = '离线预览：活动数据需联网读取，当前仅显示往期回顾。';
-      renderEvents([]);
+      // 离线单页不联网，往期数据由构建脚本内联在 #offline-past-events
+      let history = [];
+      try {
+        history = JSON.parse(el('offline-past-events')?.textContent || '{}').events || [];
+      } catch { history = []; }
+      el('event-source').textContent = '';
+      renderEvents([], history);
       return;
     }
-    try {
-      const response = await fetch('./data/events.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('活动数据读取失败');
-      const result = await response.json();
-      if (!Array.isArray(result.events)) throw new Error('活动数据格式异常');
-      const stamp = result.generatedAt ? new Date(result.generatedAt) : null;
-      el('event-source').textContent = result.events.length
-        ? '活动信息来自团队活动表' + (stamp ? `，更新于 ${timeLabel(stamp)}` : '') + '。'
-        : '近期暂无公开场次，新一期排期会在这里和公众号同步。';
-      renderEvents(result.events);
-    } catch {
-      el('event-source').textContent = '活动数据暂未加载，近期安排以公众号发布为准。';
-      renderEvents([]);
-    }
+
+    const [synced, past] = await Promise.allSettled([
+      readJson('./data/events.json'),
+      readJson('./data/past-events.json'),
+    ]);
+    const events = synced.status === 'fulfilled' && Array.isArray(synced.value.events) ? synced.value.events : [];
+    const history = past.status === 'fulfilled' && Array.isArray(past.value.events) ? past.value.events : [];
+    const stamp = synced.status === 'fulfilled' && synced.value.generatedAt ? new Date(synced.value.generatedAt) : null;
+    el('event-source').textContent = events.length
+      ? '活动信息来自团队活动表' + (stamp ? `，更新于 ${timeLabel(stamp)}` : '') + '。'
+      : '';
+    renderEvents(events, history);
   }
 
   function initEventFilter() {
@@ -338,6 +391,11 @@
         opacity: 0, y: -46, scale: .97, ease: 'none',
         scrollTrigger: {trigger: '#manifesto', start: 'top 88%', end: 'top 42%', scrub: .45},
       });
+      /* The object mounts after this runs, so its CSS opacity is still 0 here; pin the start values explicitly. */
+      gsap.fromTo('.hero-object', {opacity: 1, y: 0, scale: 1}, {
+        opacity: 0, y: -46, scale: .97, ease: 'none', immediateRender: false,
+        scrollTrigger: {trigger: '#manifesto', start: 'top 88%', end: 'top 42%', scrub: .45},
+      });
       gsap.to('.hero-stage', {
         y: -32, rotation: -1, ease: 'none',
         scrollTrigger: {trigger: '.hero-chapter', start: 'top top', end: 'bottom top', scrub: .5},
@@ -368,6 +426,7 @@
 
   initHeroCardSwap();
   initHeroOcean();
+  initHeroObject();
   loadCapabilityScenes();
   initEventFilter();
   initQrLightbox();

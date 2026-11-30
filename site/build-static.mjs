@@ -1,20 +1,24 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const source = new URL('./public/', import.meta.url);
 const output = new URL('../dist/static/', import.meta.url);
+const sourceDir = fileURLToPath(source);
+const outputDir = fileURLToPath(output);
 const files = [
   'site.css', 'site.js', 'event.js', 'course.js',
   'assets/gsap.min.js', 'assets/ScrollTrigger.min.js',
   'assets/fonts/InstrumentSerif-Italic.ttf',
-  'assets/brand-wave.png', 'assets/event-2026-11-22.jpg',
+  'assets/brand-wave.png', 'assets/brand-wave-512.png', 'assets/event-2026-11-22.jpg',
   'assets/work-racer.jpg', 'assets/work-solar-system.jpg',
   'assets/work-word-cards.jpg', 'assets/work-soon.svg',
   'assets/wecom-card.jpg', 'assets/shipinhao-card.jpg',
   'assets/mentor-01.jpg', 'assets/mentor-02.jpg', 'assets/mentor-03.jpg',
   'components/card-swap/card-swap.min.js',
   'components/ascii-sharks/bundle.js', 'components/deep-agent/bundle.js',
-  'components/blue-glass/bundle.js',
+  'components/blue-glass/bundle.js', 'components/hero-object/bundle.js',
 ];
 
 const scriptVersions = new Map();
@@ -29,22 +33,30 @@ for (const path of files) {
   }
 }
 
-/* 活动数据与封面由 site/tools/sync-feishu-events.mjs 生成，存在就随站点一起发布。 */
-for (const dir of ['data', 'assets/events']) {
-  let entries = [];
+/* 活动数据与现场照片由 site/tools/sync-feishu-events.mjs 或人工维护生成，
+   按目录整棵带走（data/、assets/events/ 下可以有场次子目录）。 */
+async function copyTree(relative, { optional = false } = {}) {
+  const from = path.join(sourceDir, relative);
+  const to = path.join(outputDir, relative);
+  const walk = async (src, dst) => {
+    await mkdir(dst, { recursive: true });
+    for (const entry of await readdir(src, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue;
+      const srcPath = path.join(src, entry.name);
+      const dstPath = path.join(dst, entry.name);
+      if (entry.isDirectory()) await walk(srcPath, dstPath);
+      else await copyFile(srcPath, dstPath);
+    }
+  };
   try {
-    entries = await readdir(new URL(dir, source));
-  } catch {
-    continue;
-  }
-  for (const name of entries) {
-    if (name.startsWith('.')) continue;
-    const from = new URL(dir + '/' + name, source);
-    const to = new URL(dir + '/' + name, output);
-    await mkdir(new URL('.', to), { recursive: true });
-    await copyFile(from, to);
+    await walk(from, to);
+  } catch (error) {
+    if (!optional || error.code !== 'ENOENT') throw error;
   }
 }
+
+await copyTree('data');
+await copyTree('assets/events', { optional: true });
 
 for (const path of ['index.html', 'event.html']) {
   const html = (await readFile(new URL(path, source), 'utf8'))

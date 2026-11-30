@@ -22,10 +22,18 @@ async function inlineAssets(value) {
 async function buildPage(sourceName, scriptPaths, outputs) {
   const stylesheet = await inlineAssets(await text('site.css'));
   const scripts = (await Promise.all(scriptPaths.map(async (path) => inlineScript(await inlineAssets(await text(path)))))).join('\n');
+  /* 往期活动数据（含照片）内联进离线单页，不联网也能显示回顾和照片墙 */
+  let pastEvents = '<script type="application/json" id="offline-past-events">{}</script>';
+  try {
+    const json = await inlineAssets(await text('data/past-events.json'));
+    pastEvents = '<script type="application/json" id="offline-past-events">\n' + json + '\n</script>';
+  } catch {
+    console.error('MISSING DATA: data/past-events.json');
+  }
   let html = (await text(sourceName))
     .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-standalone-demo>')
     .replace('<link rel="stylesheet" href="./site.css">', () => '<style>\n' + stylesheet + '\n</style>')
-    .replace('</body>', () => scripts + '\n</body>');
+    .replace('</body>', () => pastEvents + '\n' + scripts + '\n</body>');
 
   for (const path of scriptPaths) {
     html = html.replace(`<script defer src="./${path}"></script>`, '');
@@ -36,6 +44,8 @@ async function buildPage(sourceName, scriptPaths, outputs) {
     html = html.replace('<body>', () => '<body>\n' + intro);
     const bundle = (await text('components/deep-agent/bundle.js')).replace(/<\/script/gi, '<\\/script');
     html = html.replace('</body>', () => '<script type="text/plain" id="offline-deep-agent">\n' + bundle + '\n</script>\n</body>');
+    const heroObject = (await text('components/hero-object/bundle.js')).replace(/<\/script/gi, '<\\/script');
+    html = html.replace('</body>', () => '<script type="text/plain" id="offline-hero-object">\n' + heroObject + '\n</script>\n</body>');
   }
   html = await inlineAssets(html);
   if (sourceName === 'index.html') html = html.replaceAll('href="./event.html', 'href="./event-demo.html');
