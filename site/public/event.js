@@ -93,6 +93,7 @@
     link.href = channels;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    if (!poster) link.classList.add('is-bare');
     if (poster) {
       const image = document.createElement('img');
       image.src = poster;
@@ -122,6 +123,14 @@
     gallery.replaceChildren();
     gallery.hidden = !photos.length;
     gallery.replaceChildren();
+    if (!photos.length) {
+      const hint = document.createElement('p');
+      hint.className = 'event-gallery-empty';
+      hint.textContent = '现场照片整理中，稍后补充。';
+      gallery.hidden = false;
+      gallery.append(hint);
+      return 0;
+    }
     gallery.hidden = !photos.length;
     for (const photo of photos) {
       const figure = document.createElement('figure');

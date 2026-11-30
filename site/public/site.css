@@ -1870,3 +1870,23 @@ html.course-dialog-open { overflow: hidden; }
   .mentor-card,
   .mentor-card img { transition: none; }
 }
+
+.event-video-card.is-bare {
+  background: #f1f0ec;
+  aspect-ratio: auto;
+  min-height: 220px;
+}
+.event-video-card.is-bare::after { content: none; }
+.event-video-card.is-bare .event-video-play {
+  background: #111;
+  color: #fff;
+}
+.event-video-card.is-bare .event-video-meta strong,
+.event-video-card.is-bare .event-video-meta span {
+  color: #111;
+}
+.event-gallery-empty {
+  margin: 1.5rem 0 0;
+  color: #6b6b66;
+  font-size: 0.95rem;
+}
