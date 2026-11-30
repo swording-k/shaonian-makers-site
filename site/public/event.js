@@ -62,10 +62,65 @@
     dialog.showModal();
   }
 
-  function renderGallery(event) {
+  /* 视频区放在照片上面：站内 mp4 直接播，只有视频号链接时用封面 + 播放入口，
+     点开新窗口看视频号。 */
+  function renderVideo(event) {
+    const box = el('event-video');
+    if (!box) return '';
+    box.replaceChildren();
+    const poster = event.videoPoster || event.cover || (event.photos?.[0]?.src) || '';
+    const local = typeof event.video === 'string' && event.video.trim() ? event.video.trim() : '';
+
+    if (local) {
+      const player = document.createElement('video');
+      player.controls = true;
+      player.preload = 'metadata';
+      player.playsInline = true;
+      if (poster) player.poster = poster;
+      player.src = local;
+      box.append(player);
+      box.hidden = false;
+      return poster;
+    }
+
+    const channels = httpsUrl(event.channelsUrl, 'weixin.qq.com');
+    if (!channels) {
+      box.hidden = true;
+      return '';
+    }
+    const link = document.createElement('a');
+    link.className = 'event-video-card';
+    link.href = channels;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    if (poster) {
+      const image = document.createElement('img');
+      image.src = poster;
+      image.alt = '';
+      image.loading = 'eager';
+      image.decoding = 'sync';
+      link.append(image);
+    }
+    const play = document.createElement('span');
+    play.className = 'event-video-play';
+    play.setAttribute('aria-hidden', 'true');
+    play.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    const meta = document.createElement('span');
+    meta.className = 'event-video-meta';
+    meta.innerHTML = '<strong>观看活动视频</strong><small>视频号 · 点开在微信里继续看</small>';
+    link.append(play, meta);
+    box.append(link);
+    box.hidden = false;
+    return poster;
+  }
+
+  function renderGallery(event, skipSrc = '') {
     const gallery = el('event-gallery');
     if (!gallery) return 0;
-    const photos = Array.isArray(event.photos) ? event.photos : [];
+    const photos = (Array.isArray(event.photos) ? event.photos : [])
+      .filter((photo) => photo.src !== skipSrc);
+    gallery.replaceChildren();
+    gallery.hidden = !photos.length;
     gallery.replaceChildren();
     gallery.hidden = !photos.length;
     for (const photo of photos) {
@@ -100,10 +155,14 @@
     if (!real) {
       const gallery = el('event-gallery');
       if (gallery) gallery.hidden = true;
+      const video = el('event-video');
+      if (video) video.hidden = true;
       return;
     }
 
-    renderGallery(event);
+    document.body.classList.add('is-recap');
+    const poster = renderVideo(event);
+    renderGallery(event, poster);
 
     const article = httpsUrl(event.articleUrl, 'mp.weixin.qq.com');
     const signup = !event.cancelled && !event.postponed && Date.now() < event.start ? httpsUrl(event.signupUrl) : '';
@@ -113,11 +172,6 @@
     signupLink.hidden = !signup;
     if (article) articleLink.href = article;
     if (signup) signupLink.href = signup;
-
-    const channels = httpsUrl(event.channelsUrl, 'weixin.qq.com');
-    const channelsLink = el('event-channels');
-    channelsLink.hidden = !channels;
-    if (channels) channelsLink.href = channels;
 
     const audio = httpsUrl(event.audioUrl);
     const player = el('event-detail-audio');
