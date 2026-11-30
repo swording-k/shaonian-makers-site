@@ -1885,3 +1885,7 @@ html.course-dialog-open { overflow: hidden; }
   .mentor-card,
   .mentor-card img { transition: none; }
 }
+
+.course-poster { margin:0; border-bottom:1px solid #e4ebf6; background:#f6f8fc; }
+.course-poster img { display:block; width:100%; height:auto; }
+.course-poster figcaption { padding:14px clamp(28px,5vw,72px) 22px; font-size:.92rem; color:#627089; line-height:1.8; }
