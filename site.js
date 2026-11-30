@@ -151,27 +151,16 @@
     observer.observe(section);
   }
 
-  /* 活动卡片读取 ./data/events.json，由飞书活动表同步生成（site/tools/sync-feishu-events.mjs）。
-     两期一日营使用内置记录，现场入口不依赖活动表同步。 */
-  const BUILTIN_PAST = {
-    real: true,
-    title: '第一期 · 11 月青少年 AI 线下一日营',
-    date: '2026 年 11 月 22 日',
-    excerpt: '一天时间，孩子们把自己的点子做成了能运行的作品。点开看这次活动的现场视频。',
-    image: './assets/event-2026-11-22.jpg',
-    href: 'https://weixin.qq.com/sph/AwtVM1OP01',
-  };
-
-  const CAMP_DAY = {
-    id: 'camp-2026-11-28',
-    title: '11 月 28–29 日 · 青少年 AI 线下一日营（两场）',
-    start: Date.parse('2026-11-28T00:00:00+08:00'),
-    end: Date.parse('2026-11-30T00:00:00+08:00'),
-    summary: '两天各一场，任选一天来。用一天时间，把自己的点子做成一件能运行的 AI 作品。',
-    image: BUILTIN_PAST.image,
-    href: standalone ? './event-demo.html?slug=camp-2026-11-28' : './event.html?slug=camp-2026-11-28',
-    sameTab: true,
-  };
+  /* 活动卡片读两份数据：
+     ./data/events.json —— 飞书活动表同步生成（site/tools/sync-feishu-events.mjs），只放近期场次；
+     ./data/past-events.json —— 往期回顾，人工/素材工作流维护，带现场照片和视频号链接。
+     有 photos 的往期活动点开进站内回顾页，没有的按链接直跳。 */
+  function eventHref(event) {
+    if (event.id && Array.isArray(event.photos) && event.photos.length) {
+      return (standalone ? './event-demo.html?slug=' : './event.html?slug=') + encodeURIComponent(event.id);
+    }
+    return event.channelsUrl || event.href || event.articleUrl || event.signupUrl || '';
+  }
 
   function timeLabel(value) {
     if (!value) return '';
@@ -189,13 +178,14 @@
   }
 
   function eventCard(event) {
-    const href = event.href || event.articleUrl || event.channelsUrl || event.signupUrl || '';
-    const image = event.image || event.cover || '';
+    const href = eventHref(event);
+    const image = event.cover || event.image || '';
     const item = document.createElement(href ? 'a' : 'div');
     item.className = 'event-item' + (image ? ' has-cover' : '') + (href ? '' : ' is-static');
     if (href) {
       item.href = href;
-      if (!event.sameTab) {
+      const internal = event.sameTab || (event.id && Array.isArray(event.photos) && event.photos.length);
+      if (!internal) {
         item.target = '_blank';
         item.rel = 'noopener noreferrer';
       }
@@ -241,11 +231,11 @@
     return note;
   }
 
-  function renderEvents(events) {
+  function renderEvents(events, history = []) {
     const near = [];
     const past = [];
     const now = Date.now();
-    for (const event of [CAMP_DAY, ...events.filter((item) => item.id !== CAMP_DAY.id)]) {
+    for (const event of events) {
       (event.cancelled || (event.end && now >= event.end) ? past : near).push(event);
     }
     near.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
@@ -254,29 +244,41 @@
     el('upcoming').replaceChildren(...(near.length
       ? near.map(eventCard)
       : [emptyNotice('近期暂无公开场次，新一期排期会在这里和公众号同步。')]));
-    el('past').replaceChildren(...[...past, BUILTIN_PAST].map(eventCard));
+    const allPast = [...history, ...past];
+    el('past').replaceChildren(...(allPast.length
+      ? allPast.map(eventCard)
+      : [emptyNotice('还没有公开的活动回顾。')]));
   }
 
   async function loadEvents() {
+    const readJson = async (path) => {
+      const response = await fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(path);
+      return response.json();
+    };
+
     if (standalone) {
+      // 离线单页不联网，往期数据由构建脚本内联在 #offline-past-events
+      let history = [];
+      try {
+        history = JSON.parse(el('offline-past-events')?.textContent || '{}').events || [];
+      } catch { history = []; }
       el('event-source').textContent = '';
-      renderEvents([]);
+      renderEvents([], history);
       return;
     }
-    try {
-      const response = await fetch('./data/events.json', { cache: 'no-store', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('活动数据读取失败');
-      const result = await response.json();
-      if (!Array.isArray(result.events)) throw new Error('活动数据格式异常');
-      const stamp = result.generatedAt ? new Date(result.generatedAt) : null;
-      el('event-source').textContent = result.events.length
-        ? '活动信息来自团队活动表' + (stamp ? `，更新于 ${timeLabel(stamp)}` : '') + '。'
-        : '';
-      renderEvents(result.events);
-    } catch {
-      el('event-source').textContent = '';
-      renderEvents([]);
-    }
+
+    const [synced, past] = await Promise.allSettled([
+      readJson('./data/events.json'),
+      readJson('./data/past-events.json'),
+    ]);
+    const events = synced.status === 'fulfilled' && Array.isArray(synced.value.events) ? synced.value.events : [];
+    const history = past.status === 'fulfilled' && Array.isArray(past.value.events) ? past.value.events : [];
+    const stamp = synced.status === 'fulfilled' && synced.value.generatedAt ? new Date(synced.value.generatedAt) : null;
+    el('event-source').textContent = events.length
+      ? '活动信息来自团队活动表' + (stamp ? `，更新于 ${timeLabel(stamp)}` : '') + '。'
+      : '';
+    renderEvents(events, history);
   }
 
   function initEventFilter() {
