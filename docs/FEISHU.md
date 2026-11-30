@@ -2,6 +2,7 @@
 
 更新：2026-11-30（回顾页已上线；素材采集走同一张表）
 
+> **2026-11-30 晚起本文的 Base 坐标已过时**：同事交素材改用新 Base「官网活动信息收集表单」`S2hGbKT9VazCxys6sWkcfSocnIg` 的「活动素材」表与「交活动素材」表单；活动定义重建在同 Base 的「活动」表。下文 `LIe4bCQtqagOXRsse4ace1UQnCY` 相关内容只作历史参考。现行坐标见 [`EVENT-WORKFLOW.md`](./EVENT-WORKFLOW.md)「飞书资产」。
 
 > 换人接手或换智能体继续做，先读 [`接手说明-活动素材流.md`](./接手说明-活动素材流.md)。
 

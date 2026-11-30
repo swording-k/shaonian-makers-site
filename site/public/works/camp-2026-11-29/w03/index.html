@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q版我的世界 - Cute Craft</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  canvas { display: block; }
+
+  /* 主菜单 —— 糖果色 */
+  #menu {
+    position: fixed; inset: 0; z-index: 20;
+    background: linear-gradient(160deg, #ffe3f0 0%, #d4f0ff 45%, #d9ffd4 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  #menu .logo { display: flex; margin-bottom: 8px; }
+  #menu .logo span {
+    font-size: 54px; font-weight: 900; margin: 0 2px; letter-spacing: 2px;
+    text-shadow: 3px 3px 0 rgba(0,0,0,.12);
+    animation: bob 1.6s ease-in-out infinite;
+    display: inline-block;
+  }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  #menu .sub { color: #8a7a9a; margin-bottom: 42px; font-size: 16px; letter-spacing: 3px; }
+  .btn {
+    width: 320px; padding: 14px 0; margin: 7px 0; text-align: center;
+    background: #fff; border: none; color: #6a5a7a; font-size: 19px; font-weight: bold;
+    cursor: pointer; letter-spacing: 2px; border-radius: 20px;
+    box-shadow: 0 5px 0 rgba(120,100,140,.25); transition: all .12s; user-select: none;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 rgba(120,100,140,.25); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(120,100,140,.25); }
+  .btn.primary { background: #ff8fb3; color: #fff; box-shadow: 0 5px 0 #e0608a; }
+  .btn.primary:hover { box-shadow: 0 7px 0 #e0608a; }
+  #menu .hint { margin-top: 38px; color: #a090b0; font-size: 13px; line-height: 2; text-align: center; }
+
+  /* 加载提示 */
+  #loading {
+    position: fixed; inset: 0; z-index: 25; background: linear-gradient(160deg, #ffe3f0, #d4f0ff);
+    display: none; flex-direction: column; align-items: center; justify-content: center; color: #8a6a9a;
+  }
+  #loading .bar { width: 320px; height: 14px; background: #fff; margin-top: 18px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.1); }
+  #loading .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8fb3, #ffc46b); transition: width .2s; border-radius: 10px; }
+
+  /* 标题提示 */
+  #titlebar {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 15;
+    color: #fff; font-size: 18px; font-weight: bold; text-shadow: 1px 1px 0 rgba(0,0,0,.2);
+    pointer-events: none; opacity: 0; transition: opacity .8s; white-space: nowrap;
+    background: rgba(255,143,179,.9); padding: 8px 22px; border-radius: 22px;
+  }
+
+  /* 准星 —— 圆点可爱风 */
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 10;
+    pointer-events: none; display: none; width: 10px; height: 10px;
+    background: rgba(255,255,255,.95); border: 2px solid rgba(120,90,150,.5); border-radius: 50%;
+  }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #fps { position: absolute; top: 10px; left: 12px; color: #fff; font-size: 13px; text-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+  #pos { position: absolute; top: 28px; left: 12px; color: #fff; font-size: 13px; text-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+  #flytip { position: absolute; top: 46px; left: 12px; color: #ffe066; font-size: 13px; text-shadow: 1px 1px 0 rgba(0,0,0,.4); display: none; }
+  #blockinfo {
+    position: absolute; bottom: 162px; left: 50%; transform: translateX(-50%);
+    color: #fff; font-size: 14px; background: rgba(150,110,180,.6);
+    padding: 5px 16px; border-radius: 16px;
+  }
+  #hotbar {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px;
+  }
+  .slot {
+    width: 56px; height: 56px; background: rgba(255,255,255,.8);
+    border: 3px solid rgba(255,255,255,.95); border-radius: 14px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 0 rgba(0,0,0,.12); transition: transform .1s;
+  }
+  .slot.sel { border-color: #ff8fb3; transform: translateY(-6px) scale(1.08); box-shadow: 0 6px 0 rgba(224,96,138,.4); }
+  .slot img { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 8px; }
+  .slot .num { position: absolute; top: 0; left: 5px; font-size: 9px; color: rgba(120,90,150,.85); font-weight: bold; }
+
+  /* 暂停菜单 */
+  #pause {
+    position: fixed; inset: 0; z-index: 18; background: rgba(70,50,95,.45);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #pause h2 { margin-bottom: 30px; font-size: 32px; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.25); }
+
+  #err {
+    position: fixed; inset: 0; z-index: 30; background: #300; color: #f88;
+    display: none; align-items: center; justify-content: center; font-size: 18px; text-align: center; padding: 40px;
+  }
+
+  /* ===== 生存系统 UI ===== */
+  #vitals {
+    position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%);
+    width: 545px; display: flex; justify-content: space-between;
+    font-size: 21px; line-height: 1; letter-spacing: 1px;
+    text-shadow: 1px 2px 0 rgba(0,0,0,.35);
+  }
+  #hearts { color: #ff5b7f; }
+  #hunger { color: #ffc45a; text-align: right; }
+  #vitals .off { color: rgba(255,255,255,.38); }
+
+  #itemname {
+    position: absolute; bottom: 130px; left: 50%; transform: translateX(-50%);
+    color: #fff; font-size: 15px; text-shadow: 1px 2px 0 rgba(0,0,0,.45);
+    opacity: 0; transition: opacity .25s; white-space: nowrap;
+  }
+
+  #minebar {
+    position: fixed; top: calc(50% + 26px); left: 50%; transform: translateX(-50%);
+    width: 96px; height: 9px; background: rgba(0,0,0,.5); border-radius: 6px;
+    display: none; overflow: hidden; z-index: 11;
+  }
+  #minebar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#ffd76f,#ff8fb3); border-radius: 6px; }
+
+  #toast {
+    position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 16;
+    color: #fff; font-size: 16px; font-weight: bold; padding: 9px 22px; border-radius: 18px;
+    background: rgba(120,90,150,.88); opacity: 0; transition: opacity .25s;
+    pointer-events: none; white-space: nowrap;
+  }
+
+  #heldItem {
+    position: fixed; right: 42px; bottom: 92px; z-index: 10; display: none;
+    width: 112px; height: 112px; image-rendering: pixelated;
+    filter: drop-shadow(3px 5px 0 rgba(0,0,0,.22));
+  }
+
+  .slot .cnt {
+    position: absolute; bottom: 1px; right: 5px; font-size: 12px; font-weight: 900; color: #fff;
+    text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 0 0 3px #000;
+  }
+  .slot .dur {
+    position: absolute; bottom: 5px; left: 7px; width: 42px; height: 5px;
+    background: rgba(0,0,0,.35); border-radius: 3px; overflow: hidden;
+  }
+  .slot .dur i { display: block; height: 100%; background: #7fe07f; }
+  .slot.empty { opacity: .45; }
+
+  #craftPanel, #deathPanel {
+    position: fixed; inset: 0; z-index: 22; background: rgba(60,40,85,.55);
+    display: none; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+  }
+  .panel {
+    width: 530px; max-height: 82vh; overflow-y: auto; background: #fffaf6;
+    border-radius: 26px; padding: 26px; box-shadow: 0 12px 0 rgba(90,60,120,.25); color: #6a5a7a;
+  }
+  .panel h3 { font-size: 24px; margin-bottom: 6px; text-align: center; color: #ff7ba5; }
+  .panel .tip { font-size: 13px; text-align: center; color: #a090b0; margin-bottom: 18px; line-height: 1.8; }
+  .recipe {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 9px;
+    background: #f4ecfa; border-radius: 16px; border: 2px solid #e8dcf2;
+  }
+  .recipe .rimg { width: 44px; height: 44px; image-rendering: pixelated; flex: 0 0 auto; }
+  .recipe .rinfo { flex: 1; font-size: 14px; min-width: 0; }
+  .recipe .rname { font-weight: 900; font-size: 16px; color: #7a5a9a; }
+  .recipe .rneed { font-size: 12px; color: #9a8aa8; margin-top: 3px; }
+  .recipe .rneed b { color: #4fa34f; }
+  .recipe .rneed em { color: #d06a6a; font-style: normal; }
+  .recipe button {
+    border: none; border-radius: 14px; padding: 10px 16px; font-weight: 900; font-size: 14px;
+    background: #ff8fb3; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #e0608a; flex: 0 0 auto;
+  }
+  .recipe button:disabled { background: #ccc; box-shadow: 0 4px 0 #aaa; cursor: not-allowed; }
+  .panel .close {
+    display: block; width: 100%; margin-top: 14px; border: none; border-radius: 16px;
+    padding: 12px; font-weight: 900; font-size: 16px; background: #6fc9ff; color: #fff;
+    cursor: pointer; box-shadow: 0 5px 0 #4aa3dd;
+  }
+  #deathPanel h2 { font-size: 40px; margin-bottom: 8px; color: #ff6b8f; }
+  #deathPanel p { margin-bottom: 26px; color: #a090b0; }
+</style>
+</head>
+<body>
+
+<div id="crosshair"></div>
+
+<div id="hud">
+  <div id="fps">FPS: --</div>
+  <div id="pos">XYZ: --</div>
+  <div id="flytip">✦ 飞行模式 (按 F 关闭)</div>
+  <div id="blockinfo"></div>
+  <div id="itemname"></div>
+  <div id="vitals"><div id="hearts"></div><div id="hunger"></div></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="minebar"><i></i></div>
+<div id="toast"></div>
+<img id="heldItem" alt="">
+<div id="titlebar"></div>
+
+<div id="loading">
+  <div style="font-size:26px;font-weight:bold;">正在生成糖果世界...</div>
+  <div class="bar"><i id="loadbar"></i></div>
+</div>
+
+<div id="menu">
+  <div class="logo" id="logo"></div>
+  <div class="sub">Q 版 我 的 世 界 · 生存模式</div>
+  <div class="btn primary" id="playBtn">♥ 开始生存</div>
+  <div class="btn" id="resetBtn">✿ 重置世界</div>
+  <div class="btn" id="helpBtn">✦ 操作说明</div>
+  <div class="hint">
+    糖果色方块世界 · 参考 Minecraft Classic<br>
+    砍树 → 合成木镐/木斧 → 挖矿 · 生命饥饿 · 第三人称 Q 版小人
+  </div>
+</div>
+
+<div id="pause">
+  <h2>游戏暂停</h2>
+  <div class="btn primary" id="resumeBtn">继续游戏</div>
+  <div class="btn" id="quitBtn">退出到标题</div>
+</div>
+
+<div id="craftPanel">
+  <div class="panel">
+    <h3>✿ 合成台</h3>
+    <div class="tip">
+      生存流程：砍树得 <b>原木</b> → 合成 <b>木板</b> → 合成 <b>木棍</b> → 做 <b>木镐 / 木斧</b><br>
+      石头类方块必须用木镐才能挖，木斧砍树更快
+    </div>
+    <div id="recipes"></div>
+    <button class="close" id="craftClose">关闭 (E)</button>
+  </div>
+</div>
+
+<div id="deathPanel">
+  <div class="panel" style="text-align:center;">
+    <h2>你挂了 ♥</h2>
+    <p>别灰心，重生后背包里的东西都还在～</p>
+    <button class="close" id="respawnBtn" style="background:#ff8fb3;box-shadow:0 5px 0 #e0608a;">重新出生</button>
+  </div>
+</div>
+
+<div id="err">3D 引擎加载失败。<br>请检查网络后刷新页面（需要从 CDN 加载 Three.js）。</div>
+
+<!-- Three.js 多 CDN 容错加载 -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>if(!window.THREE)document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>');</script>
+<script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"><\/script>');</script>
+
+<script>
+"use strict";
+if (!window.THREE) {
+  document.getElementById('err').style.display = 'flex';
+} else {
+init();
+}
+
+function init() {
+
+/* ============================================================
+   Q 版我的世界 —— 糖果色 + 大头小人 + 第三人称
+   ============================================================ */
+
+// 菜单彩色跳动 LOGO
+(function makeLogo() {
+  const text = 'CUTE CRAFT';
+  const colors = ['#ff8fb3','#ffc46b','#9be07a','#6fc9ff','#c9a0ff','#ff9d9d','#7fe0d4','#ffd76f','#8fb8ff','#ff8fb3'];
+  const logo = document.getElementById('logo');
+  for (let i = 0; i < text.length; i++) {
+    const s = document.createElement('span');
+    s.textContent = text[i];
+    s.style.color = colors[i % colors.length];
+    s.style.animationDelay = (i * 0.08) + 's';
+    logo.appendChild(s);
+  }
+})();
+
+// ---------- 方块定义 ----------
+const AIR=0, GRASS=1, DIRT=2, STONE=3, SAND=4, WOOD=5, LEAVES=6,
+      WATER=7, SNOW=8, BEDROCK=9, PLANKS=10, GLASS=11, COBBLE=12,
+      PINK=13, YELLOW=14, CYAN=15;
+
+const BLOCK_NAMES = {
+  1:'嫩草方块',2:'软泥土',3:'圆石头',4:'细沙',5:'小原木',6:'嫩树叶',
+  7:'清水',8:'雪花块',9:'基岩',10:'小木板',11:'水晶玻璃',12:'圆石',
+  13:'粉羊毛',14:'黄羊毛',15:'蓝羊毛'
+};
+
+// ---------- 程序化像素贴图（Q 版糖果色）----------
+function makeTex(painter) {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 16;
+  const g = c.getContext('2d');
+  const img = g.createImageData(16, 16);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const px = painter(x, y);
+      const i = (y * 16 + x) * 4;
+      img.data[i] = px[0]; img.data[i+1] = px[1]; img.data[i+2] = px[2];
+      img.data[i+3] = px[3] === undefined ? 255 : px[3];
+    }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function trnd(x, y, s) {
+  let n = x * 374761393 + y * 668265263 + s * 98347;
+  n = (n ^ (n >> 13)) * 1274126177;
+  return ((n ^ (n >> 16)) & 0xffff) / 0xffff;
+}
+const vary = (v, amt, x, y, s) => Math.max(0, Math.min(255, v + (trnd(x,y,s) - 0.5) * amt * 2)) | 0;
+
+const PAINTERS = {
+  grass_top: (x,y) => [vary(140,14,x,y,1), vary(228,14,x,y,2), vary(110,12,x,y,3)],
+  dirt:      (x,y) => [vary(196,14,x,y,4), vary(146,12,x,y,5), vary(104,10,x,y,6)],
+  grass_side:(x,y) => {
+    const depth = 3 + (trnd(x,0,7) > 0.6 ? 1 : 0);
+    if (y < depth) return [vary(140,14,x,y,1), vary(228,14,x,y,2), vary(110,12,x,y,3)];
+    return [vary(196,14,x,y,4), vary(146,12,x,y,5), vary(104,10,x,y,6)];
+  },
+  stone:     (x,y) => { const v = vary(196,8,x,y,8); return [v, v, vary(200,8,x,y,9)]; },
+  sand:      (x,y) => [vary(250,8,x,y,10), vary(236,8,x,y,11), vary(190,8,x,y,12)],
+  log_side:  (x,y) => {
+    const stripe = (x % 4 === 0) ? 0.82 : 1;
+    return [vary(186,10,x,y,13)*stripe|0, vary(140,10,x,y,14)*stripe|0, vary(116,8,x,y,15)*stripe|0];
+  },
+  log_top:   (x,y) => {
+    const d = Math.max(Math.abs(x-7.5), Math.abs(y-7.5)) | 0;
+    const ring = (d % 2 === 0) ? 1 : 0.86;
+    return [vary(228,8,x,y,16)*ring|0, vary(190,8,x,y,17)*ring|0, vary(140,6,x,y,18)*ring|0];
+  },
+  leaves:    (x,y) => {
+    const r = trnd(x,y,19);
+    if (r > 0.9) return [90,160,80];
+    return [vary(110,14,x,y,20), vary(205,14,x,y,21), vary(105,12,x,y,22)];
+  },
+  water:     (x,y) => {
+    const wave = (y % 5 === 0) ? 1.12 : 1;
+    return [vary(110,8,x,y,23), Math.min(255, vary(190,10,x,y,24)*wave|0), Math.min(255, vary(245,8,x,y,25)*wave|0)];
+  },
+  snow:      (x,y) => { const v = vary(250,4,x,y,26); return [v, v, 255]; },
+  bedrock:   (x,y) => { const v = trnd(x,y,27) > 0.5 ? vary(130,16,x,y,28) : vary(90,12,x,y,29); return [v,v,vary(v+8,4,x,y,30)]; },
+  planks:    (x,y) => {
+    const seam = (y % 4 === 3) ? 0.78 : (((x + (y>>2)*5) % 8 === 0) ? 0.78 : 1);
+    return [vary(240,8,x,y,31)*seam|0, vary(200,8,x,y,32)*seam|0, vary(150,6,x,y,33)*seam|0];
+  },
+  glass:     (x,y) => {
+    if (x===0||y===0||x===15||y===15) return [255,240,250,255];
+    if ((x === y || x === y-1 || x === y+1) && x<8 && y<8) return [255,255,255,190];
+    return [230,245,255,50];
+  },
+  cobble:    (x,y) => {
+    const cx = (x>>2)*2, cy = (y>>2)*2;
+    const mortar = (x % 4 === 0 || y % 4 === 0);
+    const base = mortar ? 150 : vary(195 + trnd(cx,cy,34)*25, 10, x, y, 35);
+    return [base|0, base|0, vary(base+5,4,x,y,36)|0];
+  },
+  cloth_pink:  (x,y) => {
+    const fluff = trnd(x,y,37) > 0.7 ? 1.06 : 1;
+    return [Math.min(255,vary(255,8,x,y,38)*fluff|0), Math.min(255,vary(150,10,x,y,39)*fluff|0), Math.min(255,vary(185,10,x,y,40)*fluff|0)];
+  },
+  cloth_yellow:(x,y) => {
+    const fluff = trnd(x,y,41) > 0.7 ? 1.06 : 1;
+    return [Math.min(255,vary(255,8,x,y,42)*fluff|0), Math.min(255,vary(215,10,x,y,43)*fluff|0), Math.min(255,vary(110,10,x,y,44)*fluff|0)];
+  },
+  cloth_cyan:  (x,y) => {
+    const fluff = trnd(x,y,45) > 0.7 ? 1.06 : 1;
+    return [Math.min(255,vary(110,8,x,y,46)*fluff|0), Math.min(255,vary(210,10,x,y,47)*fluff|0), Math.min(255,vary(235,10,x,y,48)*fluff|0)];
+  },
+};
+
+// ---------- 贴图图集：4 列 × 5 行（20 格）----------
+const TILE_ORDER = ['grass_top','grass_side','dirt','stone','sand','log_side','log_top','leaves','water','snow','bedrock','planks','glass','cobble','cloth_pink','cloth_yellow','cloth_cyan'];
+const TILE = {}; TILE_ORDER.forEach((n,i)=>TILE[n]=i);
+const ATLAS_COLS = 4;
+const ATLAS_ROWS = 5;
+
+function buildAtlas() {
+  const c = document.createElement('canvas');
+  c.width = ATLAS_COLS * 16; c.height = ATLAS_ROWS * 16;
+  const g = c.getContext('2d');
+  TILE_ORDER.forEach((name, i) => {
+    const tx = (i % ATLAS_COLS) * 16;
+    const ty = Math.floor(i / ATLAS_COLS) * 16;
+    g.drawImage(makeTex(PAINTERS[name]), tx, ty);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const atlasTex = buildAtlas();
+
+const FACE_TILES = {};
+FACE_TILES[GRASS]  = [TILE.grass_top, TILE.dirt, TILE.grass_side];
+FACE_TILES[DIRT]   = [TILE.dirt, TILE.dirt, TILE.dirt];
+FACE_TILES[STONE]  = [TILE.stone, TILE.stone, TILE.stone];
+FACE_TILES[SAND]   = [TILE.sand, TILE.sand, TILE.sand];
+FACE_TILES[WOOD]   = [TILE.log_top, TILE.log_top, TILE.log_side];
+FACE_TILES[LEAVES] = [TILE.leaves, TILE.leaves, TILE.leaves];
+FACE_TILES[WATER]  = [TILE.water, TILE.water, TILE.water];
+FACE_TILES[SNOW]   = [TILE.snow, TILE.snow, TILE.snow];
+FACE_TILES[BEDROCK]= [TILE.bedrock, TILE.bedrock, TILE.bedrock];
+FACE_TILES[PLANKS] = [TILE.planks, TILE.planks, TILE.planks];
+FACE_TILES[GLASS]  = [TILE.glass, TILE.glass, TILE.glass];
+FACE_TILES[COBBLE] = [TILE.cobble, TILE.cobble, TILE.cobble];
+FACE_TILES[PINK]   = [TILE.cloth_pink, TILE.cloth_pink, TILE.cloth_pink];
+FACE_TILES[YELLOW] = [TILE.cloth_yellow, TILE.cloth_yellow, TILE.cloth_yellow];
+FACE_TILES[CYAN]   = [TILE.cloth_cyan, TILE.cloth_cyan, TILE.cloth_cyan];
+
+// ---------- 世界数据 ----------
+const WORLD_W = 96, WORLD_H = 64, WORLD_D = 96;
+const WATER_LEVEL = 26;
+const world = new Uint8Array(WORLD_W * WORLD_H * WORLD_D);
+const bidx = (x,y,z) => (y * WORLD_D + z) * WORLD_W + x;
+function getBlock(x,y,z) {
+  if (y < 0 || y >= WORLD_H) return AIR;
+  if (x < 0 || x >= WORLD_W || z < 0 || z >= WORLD_D) return BEDROCK;
+  return world[bidx(x,y,z)];
+}
+function setBlock(x,y,z,b) {
+  if (x<0||x>=WORLD_W||z<0||z>=WORLD_D||y<0||y>=WORLD_H) return;
+  world[bidx(x,y,z)] = b;
+}
+const isSolid = b => b !== AIR && b !== WATER;
+
+// 噪声
+function hash(n) { n = (n << 13) ^ n; n = (n * (n * n * 15731 + 789221) + 1376312589) & 0x7fffffff; return n / 0x7fffffff; }
+function noise2(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z);
+  const xf = x - xi, zf = z - zi;
+  const u = xf*xf*(3-2*xf), v = zf*zf*(3-2*zf);
+  const a = hash(xi + zi*731), b = hash(xi+1 + zi*731);
+  const c = hash(xi + (zi+1)*731), d = hash(xi+1 + (zi+1)*731);
+  return a*(1-u)*(1-v) + b*u*(1-v) + c*(1-u)*v + d*u*v;
+}
+function fbm(x, z) {
+  let v = 0, amp = 1, f = 1, tot = 0;
+  for (let i = 0; i < 4; i++) { v += noise2(x*f, z*f) * amp; tot += amp; amp *= 0.5; f *= 2; }
+  return v / tot;
+}
+
+function generateWorld() {
+  world.fill(AIR);
+  for (let x = 0; x < WORLD_W; x++) {
+    for (let z = 0; z < WORLD_D; z++) {
+      const h1 = fbm(x * 0.045, z * 0.045);
+      const h2 = fbm(x * 0.012, z * 0.012);
+      let height = Math.floor(21 + h1 * 18 + h2 * 12);
+      height = Math.max(14, Math.min(46, height));
+      for (let y = 0; y <= height; y++) {
+        let b;
+        if (y === 0) b = BEDROCK;
+        else if (y < height - 4) b = STONE;
+        else if (y < height - 1) b = DIRT;
+        else {
+          if (height <= WATER_LEVEL) b = SAND;
+          else if (height > 42) b = SNOW;
+          else b = GRASS;
+        }
+        setBlock(x, y, z, b);
+      }
+      for (let y = height + 1; y <= WATER_LEVEL; y++) setBlock(x, y, z, WATER);
+      if (height > WATER_LEVEL + 1 && height <= 40 && hash(x * 13.7 + z * 91.3) > 0.962) {
+        placeTree(x, height + 1, z);
+      }
+      // 糖果花：随机在草地上点缀粉/黄/蓝羊毛"花朵"
+      if (height > WATER_LEVEL + 1 && height <= 40 && hash(x * 7.3 + z * 41.7) > 0.985) {
+        const flowers = [PINK, YELLOW, CYAN];
+        const f = flowers[Math.floor(hash(x + z * 3) * 3)];
+        if (getBlock(x, height + 1, z) === AIR) setBlock(x, height + 1, z, f);
+      }
+    }
+  }
+}
+
+function placeTree(x, y, z) {
+  const h = 4 + Math.floor(hash(x + z * 7) * 3);
+  for (let i = 0; i < h && y+i < WORLD_H; i++) setBlock(x, y+i, z, WOOD);
+  const topY = y + h - 1;
+  for (let dx = -2; dx <= 2; dx++)
+    for (let dz = -2; dz <= 2; dz++)
+      for (let dy = -2; dy <= 1; dy++) {
+        if (dx === 0 && dz === 0 && dy > 0) continue;
+        if (Math.abs(dx)+Math.abs(dz)+Math.abs(dy) > 3) continue;
+        const bx=x+dx, by=topY+dy, bz=z+dz;
+        if (getBlock(bx,by,bz) === AIR) setBlock(bx,by,bz, LEAVES);
+      }
+}
+
+// ---------- 体素网格化 ----------
+const CHUNK = 16;
+const CHUNKS_X = WORLD_W / 16, CHUNKS_Z = WORLD_D / 16;
+
+const FACES = [
+  { dir: [-1,0,0], shade: 0.82, corners: [[0,1,0],[0,0,0],[0,1,1],[0,0,1]] },
+  { dir: [ 1,0,0], shade: 0.82, corners: [[1,1,1],[1,0,1],[1,1,0],[1,0,0]] },
+  { dir: [0,-1,0], shade: 0.6,  corners: [[1,0,1],[0,0,1],[1,0,0],[0,0,0]] },
+  { dir: [0, 1,0], shade: 1.0,  corners: [[0,1,1],[1,1,1],[0,1,0],[1,1,0]] },
+  { dir: [0,0,-1], shade: 0.74, corners: [[1,0,0],[0,0,0],[1,1,0],[0,1,0]] },
+  { dir: [0,0, 1], shade: 0.74, corners: [[0,0,1],[1,0,1],[0,1,1],[1,1,1]] },
+];
+
+const matOpaque = new THREE.MeshLambertMaterial({ map: atlasTex, vertexColors: true });
+const matWater  = new THREE.MeshLambertMaterial({ map: atlasTex, transparent: true, opacity: 0.7, depthWrite: false, vertexColors: true });
+const matGlass  = new THREE.MeshLambertMaterial({ map: atlasTex, transparent: true, depthWrite: false, vertexColors: true });
+
+function tileUV(tile, lu, lv) {
+  const tx = tile % ATLAS_COLS, ty = Math.floor(tile / ATLAS_COLS);
+  return [ (tx + lu) / ATLAS_COLS, 1 - (ty + 1 - lv) / ATLAS_ROWS ];
+}
+
+function buildChunkGeometry(cx, cz) {
+  const opaque = { pos:[], nrm:[], uv:[], col:[], idx:[] };
+  const water  = { pos:[], nrm:[], uv:[], col:[], idx:[] };
+  const glass  = { pos:[], nrm:[], uv:[], col:[], idx:[] };
+  const x0 = cx * CHUNK, z0 = cz * CHUNK;
+
+  for (let x = x0; x < x0 + CHUNK; x++)
+  for (let z = z0; z < z0 + CHUNK; z++)
+  for (let y = 0; y < WORLD_H; y++) {
+    const b = getBlock(x, y, z);
+    if (b === AIR) continue;
+    const isWater = b === WATER, isGlass = b === GLASS;
+
+    for (const f of FACES) {
+      const nx = x + f.dir[0], ny = y + f.dir[1], nz = z + f.dir[2];
+      const nb = getBlock(nx, ny, nz);
+      let visible;
+      if (isWater) visible = (nb === AIR);
+      else if (isGlass) visible = (nb === AIR || nb === WATER);
+      else visible = (nb === AIR || nb === WATER || nb === GLASS);
+      if (!visible) continue;
+
+      const topDrop = (isWater && f.dir[1] === 0) ? 0.12 : 0;
+      const tgt = isWater ? water : (isGlass ? glass : opaque);
+      const base = tgt.pos.length / 3;
+      const tiles = FACE_TILES[b];
+      const tile = f.dir[1] === 1 ? tiles[0] : (f.dir[1] === -1 ? tiles[1] : tiles[2]);
+
+      for (let i = 0; i < 4; i++) {
+        const c = f.corners[i];
+        tgt.pos.push(x + c[0], y + c[1] - (c[1] === 1 ? topDrop : 0), z + c[2]);
+        tgt.nrm.push(f.dir[0], f.dir[1], f.dir[2]);
+        let lu, lv;
+        if (f.dir[0] !== 0) { lu = c[2]; lv = c[1]; }
+        else if (f.dir[1] !== 0) { lu = c[0]; lv = c[2]; }
+        else { lu = c[0]; lv = c[1]; }
+        const uv = tileUV(tile, lu, lv);
+        tgt.uv.push(uv[0], uv[1]);
+        tgt.col.push(f.shade, f.shade, f.shade);
+      }
+      tgt.idx.push(base, base+1, base+2, base+2, base+1, base+3);
+    }
+  }
+
+  const out = {};
+  const groups = [['opaque',opaque,matOpaque],['water',water,matWater],['glass',glass,matGlass]];
+  for (let gi = 0; gi < groups.length; gi++) {
+    const key = groups[gi][0], data = groups[gi][1], mat = groups[gi][2];
+    if (data.idx.length === 0) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(data.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(data.nrm, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(data.col, 3));
+    geo.setIndex(data.idx);
+    const m = new THREE.Mesh(geo, mat);
+    m.matrixAutoUpdate = false;
+    if (key === 'water') m.renderOrder = 1;
+    if (key === 'glass') m.renderOrder = 2;
+    out[key] = m;
+  }
+  return out;
+}
+
+// ---------- 场景 ----------
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xeaf6ff, 0x8a7a6a, 1.0);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.9);
+scene.add(sun);
+scene.add(sun.target);
+scene.fog = new THREE.Fog(0xaee2ff, 45, 150);
+
+// 区块管理
+const chunkMeshes = {};
+function rebuildChunk(cx, cz) {
+  const key = cx + ',' + cz;
+  const old = chunkMeshes[key];
+  if (old) for (const k in old) { scene.remove(old[k]); old[k].geometry.dispose(); }
+  const built = buildChunkGeometry(cx, cz);
+  for (const k in built) scene.add(built[k]);
+  chunkMeshes[key] = built;
+}
+function rebuildAllChunks() {
+  for (let cx = 0; cx < CHUNKS_X; cx++)
+    for (let cz = 0; cz < CHUNKS_Z; cz++)
+      rebuildChunk(cx, cz);
+}
+function rebuildAround(x, z) {
+  const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+  rebuildChunk(cx, cz);
+  if (x % 16 === 0 && cx > 0) rebuildChunk(cx-1, cz);
+  if (x % 16 === 15 && cx < CHUNKS_X-1) rebuildChunk(cx+1, cz);
+  if (z % 16 === 0 && cz > 0) rebuildChunk(cx, cz-1);
+  if (z % 16 === 15 && cz < CHUNKS_Z-1) rebuildChunk(cx, cz+1);
+}
+
+// 棉花糖云
+const clouds = [];
+{
+  const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+  const cmPink = new THREE.MeshLambertMaterial({ color: 0xffe3f0, transparent: true, opacity: 0.7 });
+  for (let i = 0; i < 22; i++) {
+    const w = 9 + Math.random() * 16, d = 7 + Math.random() * 12;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.6, d), Math.random() > 0.7 ? cmPink : cm);
+    m.position.set(Math.random() * WORLD_W * 1.4 - WORLD_W*0.2, 52 + Math.random() * 5, Math.random() * WORLD_D);
+    scene.add(m); clouds.push(m);
+  }
+}
+
+// 笑脸太阳
+const sunSprite = (function() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64,64,20,64,64,60);
+  grad.addColorStop(0, '#fff8d0');
+  grad.addColorStop(0.7, '#ffd94f');
+  grad.addColorStop(1, '#ffc42a');
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(64,64,56,0,Math.PI*2); g.fill();
+  // 眼睛
+  g.fillStyle = '#7a5a20';
+  g.beginPath(); g.arc(46,56,7,0,Math.PI*2); g.fill();
+  g.beginPath(); g.arc(82,56,7,0,Math.PI*2); g.fill();
+  // 眼睛高光
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(48,53,2.5,0,Math.PI*2); g.fill();
+  g.beginPath(); g.arc(84,53,2.5,0,Math.PI*2); g.fill();
+  // 腮红
+  g.fillStyle = 'rgba(255,150,150,.7)';
+  g.beginPath(); g.arc(36,74,7,0,Math.PI*2); g.fill();
+  g.beginPath(); g.arc(92,74,7,0,Math.PI*2); g.fill();
+  // 微笑
+  g.strokeStyle = '#7a5a20'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.arc(64,68,16,Math.PI*0.25,Math.PI*0.75); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(16,16,1);
+  scene.add(sp);
+  return sp;
+})();
+
+// 方块高亮框
+const highlight = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.002, 1.01)),
+  new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+);
+highlight.visible = false;
+scene.add(highlight);
+
+// ============================================================
+//   Q 版小人（大头短腿，第三人称可见）
+// ============================================================
+function makeSkinTex(part) {
+  // part: 'face' | 'skin' | 'shirt' | 'leg'
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const g = c.getContext('2d');
+  if (part === 'face') {
+    g.fillStyle = '#ffd9b8'; g.fillRect(0,0,32,32);
+    // 大黑眼睛（Q 版）
+    g.fillStyle = '#3a2a2a';
+    g.fillRect(6,14,6,8); g.fillRect(20,14,6,8);
+    // 眼睛高光
+    g.fillStyle = '#fff';
+    g.fillRect(8,15,2,2); g.fillRect(22,15,2,2);
+    // 腮红
+    g.fillStyle = 'rgba(255,140,160,.8)';
+    g.fillRect(3,22,5,3); g.fillRect(24,22,5,3);
+    // 微笑
+    g.fillStyle = '#c06a5a';
+    g.fillRect(13,24,6,2);
+  } else if (part === 'skin') {
+    g.fillStyle = '#ffd9b8'; g.fillRect(0,0,32,32);
+  } else if (part === 'shirt') {
+    g.fillStyle = '#6fc9ff'; g.fillRect(0,0,32,32);
+    g.fillStyle = '#5ab8ef'; g.fillRect(0,26,32,6);
+  } else {
+    g.fillStyle = '#8a7ab8'; g.fillRect(0,0,32,32);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const character = new THREE.Group();
+let charParts = {};
+let heldMesh = null;
+(function buildCharacter() {
+  const skinT = makeSkinTex('skin');
+  const faceT = makeSkinTex('face');
+  const shirtT = makeSkinTex('shirt');
+  const legT = makeSkinTex('leg');
+  const M = t => new THREE.MeshLambertMaterial({ map: t });
+
+  // 大头（前后面用不同贴图：正面带脸）
+  const headMats = [M(skinT), M(skinT), M(skinT), M(skinT), M(faceT), M(skinT)];
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), headMats);
+  head.position.y = 0.95;
+  character.add(head);
+
+  // 身体
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.24), M(shirtT));
+  body.position.y = 0.42;
+  character.add(body);
+
+  // 手臂
+  const armGeo = new THREE.BoxGeometry(0.14, 0.36, 0.14);
+  const armL = new THREE.Mesh(armGeo, M(skinT));
+  armL.position.set(-0.29, 0.5, 0);
+  const armR = new THREE.Mesh(armGeo, M(skinT));
+  armR.position.set(0.29, 0.5, 0);
+  character.add(armL); character.add(armR);
+
+  // 腿
+  const legGeo = new THREE.BoxGeometry(0.15, 0.22, 0.15);
+  const legL = new THREE.Mesh(legGeo, M(legT));
+  legL.position.set(-0.11, 0.11, 0);
+  const legR = new THREE.Mesh(legGeo, M(legT));
+  legR.position.set(0.11, 0.11, 0);
+  character.add(legL); character.add(legR);
+
+  charParts = { head, armL, armR, legL, legR };
+
+  // 手里拿的东西（第三人称可见）
+  heldMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.22, 0.22),
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
+  );
+  heldMesh.position.set(0.34, 0.38, 0.16);
+  heldMesh.visible = false;
+  character.add(heldMesh);
+  scene.add(character);
+})();
+
+// 手持物颜色 / 形状
+function itemColor(item) {
+  const b = ITEM_TO_BLOCK[item];
+  if (b !== undefined && PARTICLE_COLORS[b] !== undefined) return PARTICLE_COLORS[b];
+  if (item === 'apple') return 0xe8505b;
+  if (item === 'stick') return 0xb07b42;
+  return 0xc89455;
+}
+function updateCharacterHeld() {
+  if (!heldMesh) return;
+  const item = getSelectedItem();
+  if (!item) { heldMesh.visible = false; return; }
+  heldMesh.visible = true;
+  const tool = isTool(item) || item === 'stick';
+  heldMesh.scale.set(tool ? 0.5 : 1, tool ? 1.9 : 1, tool ? 0.5 : 1);
+  heldMesh.material.color.setHex(itemColor(item));
+}
+
+// ---------- 玩家 ----------
+const player = {
+  pos: new THREE.Vector3(48.5, 40, 48.5),
+  vel: new THREE.Vector3(),
+  yaw: 0, pitch: -0.3,
+  onGround: false, flying: false,
+  width: 0.3, height: 1.3, eye: 1.1,
+  thirdPerson: true,
+  walkCycle: 0,
+};
+const CAM_DIST = 4.2;
+
+function collidesAt(px, py, pz) {
+  const w = player.width;
+  const x0 = Math.floor(px - w), x1 = Math.floor(px + w);
+  const y0 = Math.floor(py),     y1 = Math.floor(py + player.height - 0.001);
+  const z0 = Math.floor(pz - w), z1 = Math.floor(pz + w);
+  for (let x = x0; x <= x1; x++)
+    for (let y = y0; y <= y1; y++)
+      for (let z = z0; z <= z1; z++)
+        if (isSolid(getBlock(x, y, z))) return true;
+  return false;
+}
+function inWater() {
+  return getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.4), Math.floor(player.pos.z)) === WATER;
+}
+
+// ---------- 射线选块 ----------
+function raycastBlock(maxDist) {
+  // 第三人称时相机在玩家身后 CAM_DIST 格，补偿这段距离，保证能挖到身前约 5.5 格
+  if (maxDist === undefined) maxDist = 5.5 + (player.thirdPerson ? CAM_DIST : 0);
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const ox = camera.position.x, oy = camera.position.y, oz = camera.position.z;
+  let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+  const stepX = dir.x > 0 ? 1 : -1, stepY = dir.y > 0 ? 1 : -1, stepZ = dir.z > 0 ? 1 : -1;
+  const tDX = dir.x !== 0 ? Math.abs(1/dir.x) : Infinity;
+  const tDY = dir.y !== 0 ? Math.abs(1/dir.y) : Infinity;
+  const tDZ = dir.z !== 0 ? Math.abs(1/dir.z) : Infinity;
+  let tMX = dir.x !== 0 ? (stepX > 0 ? x+1-ox : ox-x) * tDX : Infinity;
+  let tMY = dir.y !== 0 ? (stepY > 0 ? y+1-oy : oy-y) * tDY : Infinity;
+  let tMZ = dir.z !== 0 ? (stepZ > 0 ? z+1-oz : oz-z) * tDZ : Infinity;
+  let px = x, py = y, pz = z, t = 0;
+  for (let i = 0; i < 256; i++) {
+    px = x; py = y; pz = z;
+    if (tMX < tMY && tMX < tMZ) { x += stepX; t = tMX; tMX += tDX; }
+    else if (tMY < tMZ) { y += stepY; t = tMY; tMY += tDY; }
+    else { z += stepZ; t = tMZ; tMZ += tDZ; }
+    if (t > maxDist) return null;
+    if (getBlock(x, y, z) !== AIR) return { x, y, z, px, py, pz };
+  }
+  return null;
+}
+
+// ---------- 音效 ----------
+let audioCtx = null;
+function sfx(type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    if (type === 'break') {
+      o.type = 'square'; o.frequency.setValueAtTime(300 + Math.random()*120, t);
+      o.frequency.exponentialRampToValueAtTime(120, t + 0.1);
+      g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      o.start(t); o.stop(t + 0.11);
+    } else if (type === 'place') {
+      o.type = 'sine'; o.frequency.setValueAtTime(500, t);
+      o.frequency.exponentialRampToValueAtTime(760, t + 0.09);
+      g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      o.start(t); o.stop(t + 0.11);
+    } else if (type === 'pop') {
+      o.type = 'sine'; o.frequency.setValueAtTime(600, t);
+      o.frequency.exponentialRampToValueAtTime(900, t + 0.06);
+      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      o.start(t); o.stop(t + 0.08);
+    }
+  } catch (e) {}
+}
+
+// ---------- 粒子（破坏=碎块，放置=爱心）----------
+const particles = [];
+const particleGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+const PARTICLE_COLORS = {};
+PARTICLE_COLORS[GRASS]=0x8ce06e; PARTICLE_COLORS[DIRT]=0xc49268; PARTICLE_COLORS[STONE]=0xc4c4c4;
+PARTICLE_COLORS[SAND]=0xfaecbe; PARTICLE_COLORS[WOOD]=0xba8c74; PARTICLE_COLORS[LEAVES]=0x6ecd69;
+PARTICLE_COLORS[SNOW]=0xfaffff; PARTICLE_COLORS[PLANKS]=0xf0c896; PARTICLE_COLORS[COBBLE]=0xc4c4c4;
+PARTICLE_COLORS[GLASS]=0xe6f5ff; PARTICLE_COLORS[PINK]=0xff96b9; PARTICLE_COLORS[YELLOW]=0xffd76e;
+PARTICLE_COLORS[CYAN]=0x6ed2eb;
+
+// 爱心贴图
+const heartTex = (function() {
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ff6b9d';
+  g.beginPath();
+  g.moveTo(16, 28);
+  g.bezierCurveTo(2, 16, 4, 4, 12, 6);
+  g.bezierCurveTo(15, 7, 16, 10, 16, 10);
+  g.bezierCurveTo(16, 10, 17, 7, 20, 6);
+  g.bezierCurveTo(28, 4, 30, 16, 16, 28);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+
+function spawnBreakParticles(x, y, z, blockType) {
+  const mat = new THREE.MeshBasicMaterial({ color: PARTICLE_COLORS[blockType] || 0xcccccc });
+  for (let i = 0; i < 8; i++) {
+    const p = new THREE.Mesh(particleGeo, mat);
+    p.position.set(x + 0.2 + Math.random()*0.6, y + 0.2 + Math.random()*0.6, z + 0.2 + Math.random()*0.6);
+    p.userData.vel = new THREE.Vector3((Math.random()-0.5)*3, 2 + Math.random()*3, (Math.random()-0.5)*3);
+    p.userData.life = 0.55;
+    scene.add(p); particles.push(p);
+  }
+}
+function spawnHeartParticles(x, y, z) {
+  for (let i = 0; i < 4; i++) {
+    const mat = new THREE.SpriteMaterial({ map: heartTex, transparent: true });
+    const p = new THREE.Sprite(mat);
+    p.scale.set(0.35, 0.35, 1);
+    p.position.set(x + 0.3 + Math.random()*0.4, y + 0.6 + Math.random()*0.3, z + 0.3 + Math.random()*0.4);
+    p.userData.vel = new THREE.Vector3((Math.random()-0.5)*0.8, 1.2 + Math.random()*0.8, (Math.random()-0.5)*0.8);
+    p.userData.life = 0.9;
+    p.userData.isSprite = true;
+    scene.add(p); particles.push(p);
+  }
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.userData.life -= dt;
+    if (p.userData.life <= 0) { scene.remove(p); if (p.material && p.userData.isSprite) p.material.dispose(); particles.splice(i, 1); continue; }
+    if (!p.userData.isSprite) p.userData.vel.y -= 12 * dt;
+    p.position.addScaledVector(p.userData.vel, dt);
+    if (p.userData.isSprite) p.material.opacity = Math.min(1, p.userData.life * 2);
+  }
+}
+
+// ============================================================
+//   生存系统：物品 / 背包 / 工具 / 合成 / 采集
+// ============================================================
+const ITEM_NAMES = {
+  grass:'嫩草方块', dirt:'软泥土', stone:'圆石头', sand:'细沙', wood:'小原木',
+  leaves:'嫩树叶', snow:'雪花块', planks:'小木板', glass:'水晶玻璃', cobble:'圆石',
+  pink:'粉羊毛', yellow:'黄羊毛', cyan:'蓝羊毛',
+  stick:'木棍', apple:'红苹果', wooden_pickaxe:'木镐', wooden_axe:'木斧'
+};
+const BLOCK_TO_ITEM = {};
+BLOCK_TO_ITEM[GRASS]='grass'; BLOCK_TO_ITEM[DIRT]='dirt'; BLOCK_TO_ITEM[STONE]='stone';
+BLOCK_TO_ITEM[SAND]='sand'; BLOCK_TO_ITEM[WOOD]='wood'; BLOCK_TO_ITEM[LEAVES]='leaves';
+BLOCK_TO_ITEM[SNOW]='snow'; BLOCK_TO_ITEM[PLANKS]='planks'; BLOCK_TO_ITEM[GLASS]='glass';
+BLOCK_TO_ITEM[COBBLE]='cobble'; BLOCK_TO_ITEM[PINK]='pink'; BLOCK_TO_ITEM[YELLOW]='yellow';
+BLOCK_TO_ITEM[CYAN]='cyan';
+const ITEM_TO_BLOCK = {};
+for (const k in BLOCK_TO_ITEM) ITEM_TO_BLOCK[BLOCK_TO_ITEM[k]] = +k;
+
+// 挖掉方块掉落什么
+const DROP = {};
+DROP[GRASS]='dirt'; DROP[DIRT]='dirt'; DROP[STONE]='cobble'; DROP[COBBLE]='cobble';
+DROP[SAND]='sand'; DROP[SNOW]='snow'; DROP[WOOD]='wood'; DROP[PLANKS]='planks';
+DROP[GLASS]='glass'; DROP[PINK]='pink'; DROP[YELLOW]='yellow'; DROP[CYAN]='cyan';
+// LEAVES 单独处理（概率掉苹果/木棍）
+
+// 空手挖掘基准耗时（秒）
+const HARDNESS = {};
+HARDNESS[GRASS]=0.55; HARDNESS[DIRT]=0.5; HARDNESS[SAND]=0.5; HARDNESS[SNOW]=0.35;
+HARDNESS[WOOD]=1.6; HARDNESS[PLANKS]=1.2; HARDNESS[LEAVES]=0.3; HARDNESS[STONE]=2.6;
+HARDNESS[COBBLE]=2.4; HARDNESS[GLASS]=0.45; HARDNESS[PINK]=0.4; HARDNESS[YELLOW]=0.4;
+HARDNESS[CYAN]=0.4;
+
+// 必须用镐才能挖的方块
+const NEEDS_PICK = {}; NEEDS_PICK[STONE]=true; NEEDS_PICK[COBBLE]=true;
+const TOOL_MAX = 60;   // 工具耐久（使用次数）
+
+// 合成配方
+const RECIPES = [
+  { out:'planks', count:4, need:{ wood:1 } },
+  { out:'stick',  count:4, need:{ planks:2 } },
+  { out:'wooden_pickaxe', count:1, need:{ planks:3, stick:2 } },
+  { out:'wooden_axe',     count:1, need:{ planks:3, stick:2 } },
+];
+
+const survival = {
+  inventory: {},                                   // item -> 数量
+  hotbar: [null,null,null,null,null,null,null,null,null],
+  wear: {},                                        // tool -> 已磨损次数
+  health: 20, hunger: 20,
+  dead: false,
+};
+let selectedSlot = 0;
+let mining = null;        // {x,y,z,progress}
+let craftOpen = false;
+let deathOpen = false;
+let toastTimer = null;
+let hungerTick = 0, healTick = 0, drownTick = 0, saveTick = 0;
+
+// ---------- 物品图标 ----------
+const tileCanvasCache = {};
+function getTileImage(tile) {
+  if (!tileCanvasCache[tile]) {
+    const src = atlasTex.image;
+    const c = document.createElement('canvas');
+    c.width = 40; c.height = 40;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const sx = (tile % ATLAS_COLS) * 16, sy = Math.floor(tile / ATLAS_COLS) * 16;
+    g.drawImage(src, sx, sy, 16, 16, 0, 0, 40, 40);
+    tileCanvasCache[tile] = c.toDataURL();
+  }
+  return tileCanvasCache[tile];
+}
+const specialIconCache = {};
+function getSpecialIcon(name) {
+  if (specialIconCache[name]) return specialIconCache[name];
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const g = c.getContext('2d');
+  const woodDark = '#8a5a2e', woodMid = '#b07b42', woodLite = '#d9a25e';
+  if (name === 'stick') {
+    g.fillStyle = woodDark; g.fillRect(13, 4, 6, 25);
+    g.fillStyle = woodMid;  g.fillRect(14, 5, 4, 23);
+    g.fillStyle = woodLite; g.fillRect(14, 5, 2, 23);
+  } else if (name === 'apple') {
+    g.fillStyle = '#8a5a2e'; g.fillRect(15, 4, 2, 8);
+    g.fillStyle = '#5aa04a'; g.fillRect(17, 4, 8, 4);
+    g.fillStyle = '#7ac264'; g.fillRect(19, 5, 5, 2);
+    g.fillStyle = '#c8323f'; g.beginPath(); g.arc(16, 19, 11, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#e8505b'; g.beginPath(); g.arc(16, 18, 9, 0, Math.PI*2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.65)'; g.fillRect(10, 13, 4, 5);
+  } else if (name === 'wooden_pickaxe' || name === 'wooden_axe') {
+    // 斜柄
+    g.fillStyle = woodDark;
+    for (let i = 0; i < 15; i++) g.fillRect(7 + i, 26 - i, 5, 5);
+    g.fillStyle = woodMid;
+    for (let i = 0; i < 15; i++) g.fillRect(8 + i, 26 - i, 3, 4);
+    if (name === 'wooden_pickaxe') {
+      g.fillStyle = woodDark; g.fillRect(6, 7, 24, 5);
+      g.fillRect(5, 5, 5, 9); g.fillRect(26, 5, 5, 9);
+      g.fillStyle = woodLite; g.fillRect(8, 8, 20, 2);
+      g.fillStyle = '#6b4420'; g.fillRect(10, 10, 3, 2); g.fillRect(22, 10, 3, 2);
+    } else {
+      g.fillStyle = woodDark; g.fillRect(18, 4, 13, 13);
+      g.fillRect(15, 8, 5, 8);
+      g.fillStyle = woodLite; g.fillRect(19, 5, 10, 10);
+      g.fillStyle = '#eec489'; g.fillRect(20, 6, 7, 7);
+      g.fillStyle = '#6b4420'; g.fillRect(17, 9, 3, 6);
+    }
+  }
+  // 放大到 40
+  const out = document.createElement('canvas');
+  out.width = 40; out.height = 40;
+  const og = out.getContext('2d');
+  og.imageSmoothingEnabled = false;
+  og.drawImage(c, 0, 0, 40, 40);
+  specialIconCache[name] = out.toDataURL();
+  return specialIconCache[name];
+}
+function getItemIcon(item) {
+  if (!item) return '';
+  const b = ITEM_TO_BLOCK[item];
+  if (b !== undefined && FACE_TILES[b]) return getTileImage(FACE_TILES[b][2]);
+  return getSpecialIcon(item);
+}
+const isTool = item => item === 'wooden_pickaxe' || item === 'wooden_axe';
+const isPlaceable = item => item && ITEM_TO_BLOCK[item] !== undefined;
+
+// ---------- 背包操作 ----------
+function getSelectedItem() { return survival.hotbar[selectedSlot]; }
+function addItem(item, n) {
+  if (!item) return;
+  n = n || 1;
+  if (!survival.inventory[item]) {
+    survival.inventory[item] = 0;
+    let slot = survival.hotbar.indexOf(null);
+    if (slot >= 0) survival.hotbar[slot] = item;
+    else if (survival.hotbar.length < 9) survival.hotbar.push(item);
+  }
+  survival.inventory[item] += n;
+  buildHotbar();
+  updateHeldItem();
+  saveSurvival();
+}
+function removeItem(item, n) {
+  if (!item) return;
+  n = n || 1;
+  if (!survival.inventory[item]) return;
+  survival.inventory[item] -= n;
+  if (survival.inventory[item] <= 0) {
+    delete survival.inventory[item];
+    const i = survival.hotbar.indexOf(item);
+    if (i >= 0) survival.hotbar[i] = null;
+    delete survival.wear[item];
+  }
+  buildHotbar();
+  updateHeldItem();
+  saveSurvival();
+}
+function canCraft(r) {
+  for (const k in r.need) if ((survival.inventory[k] || 0) < r.need[k]) return false;
+  return true;
+}
+function doCraft(r) {
+  if (!canCraft(r)) { toast('材料不够啦！'); return; }
+  for (const k in r.need) removeItem(k, r.need[k]);
+  addItem(r.out, r.count);
+  toast('✦ 合成成功：' + ITEM_NAMES[r.out] + ' ×' + r.count);
+  sfx('pop');
+  renderCraft();
+}
+
+// ---------- 快捷栏 / 生命 HUD ----------
+function buildHotbar() {
+  const bar = document.getElementById('hotbar');
+  bar.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const item = survival.hotbar[i];
+    const s = document.createElement('div');
+    s.className = 'slot' + (i === selectedSlot ? ' sel' : '') + (item ? '' : ' empty');
+    const num = document.createElement('span');
+    num.className = 'num'; num.textContent = i + 1;
+    s.appendChild(num);
+    if (item) {
+      const img = document.createElement('img');
+      img.src = getItemIcon(item);
+      img.alt = ITEM_NAMES[item] || item;
+      s.appendChild(img);
+      const cnt = document.createElement('span');
+      cnt.className = 'cnt';
+      cnt.textContent = survival.inventory[item] || 0;
+      s.appendChild(cnt);
+      if (isTool(item)) {
+        const dur = document.createElement('div');
+        dur.className = 'dur';
+        const fill = document.createElement('i');
+        const used = survival.wear[item] || 0;
+        fill.style.width = Math.max(0, 100 - used / TOOL_MAX * 100) + '%';
+        fill.style.background = used / TOOL_MAX > 0.7 ? '#ff8f6b' : '#7fe07f';
+        dur.appendChild(fill);
+        s.appendChild(dur);
+      }
+    }
+    bar.appendChild(s);
+  }
+  renderVitals();
+  updateItemName();
+}
+function renderVitals() {
+  const key = Math.ceil(survival.health) + '|' + Math.ceil(survival.hunger);
+  if (renderVitals._key === key) return;
+  renderVitals._key = key;
+  const h = document.getElementById('hearts'), f = document.getElementById('hunger');
+  let hs = '', fs = '';
+  for (let i = 0; i < 10; i++) {
+    hs += survival.health >= (i + 1) * 2 ? '<span>♥</span>' : '<span class="off">♡</span>';
+    const j = 9 - i;
+    fs += survival.hunger >= (j + 1) * 2 ? '<span>♥</span>' : '<span class="off">♡</span>';
+  }
+  h.innerHTML = hs; f.innerHTML = fs;
+}
+function updateItemName() {
+  const el = document.getElementById('itemname');
+  const item = getSelectedItem();
+  if (!item) { el.style.opacity = 0; return; }
+  let txt = ITEM_NAMES[item] || item;
+  if (isTool(item)) txt += '  (耐久 ' + Math.max(0, TOOL_MAX - (survival.wear[item] || 0)) + '/' + TOOL_MAX + ')';
+  el.textContent = txt;
+  el.style.opacity = 0.95;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = 0; }, 1800);
+}
+function updateHeldItem() {
+  updateCharacterHeld();
+  const el = document.getElementById('heldItem');
+  const item = getSelectedItem();
+  if (!player || !running) { el.style.display = 'none'; return; }
+  if (!item || player.thirdPerson) { el.style.display = 'none'; return; }
+  el.src = getItemIcon(item);
+  el.style.display = 'block';
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = 0; }, 2200);
+}
+
+// ---------- 合成面板 ----------
+function renderCraft() {
+  const box = document.getElementById('recipes');
+  box.innerHTML = '';
+  RECIPES.forEach((r) => {
+    const row = document.createElement('div');
+    row.className = 'recipe';
+    const img = document.createElement('img');
+    img.className = 'rimg'; img.src = getItemIcon(r.out);
+    const info = document.createElement('div');
+    info.className = 'rinfo';
+    const needHtml = Object.keys(r.need).map(k => {
+      const have = survival.inventory[k] || 0, need = r.need[k];
+      return ITEM_NAMES[k] + ' ×' + need + (have >= need
+        ? ' <b>(有 ' + have + ')</b>' : ' <em>(缺 ' + (need - have) + ')</em>');
+    }).join('　');
+    info.innerHTML = '<div class="rname">' + (ITEM_NAMES[r.out] || r.out) + ' ×' + r.count + '</div>' +
+                     '<div class="rneed">需要：' + needHtml + '</div>';
+    const btn = document.createElement('button');
+    btn.textContent = '合成';
+    btn.disabled = !canCraft(r);
+    btn.addEventListener('click', () => doCraft(r));
+    row.appendChild(img); row.appendChild(info); row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+function openCraft() {
+  if (survival.dead) return;
+  craftOpen = true;
+  renderCraft();
+  document.getElementById('craftPanel').style.display = 'flex';
+  document.exitPointerLock();
+}
+function closeCraft() {
+  craftOpen = false;
+  document.getElementById('craftPanel').style.display = 'none';
+  if (running) renderer.domElement.requestPointerLock();
+}
+
+// ---------- 存档 ----------
+const SAVE_KEY = 'mc_q_delta_v1';
+const INV_KEY = 'mc_q_survival_v1';
+const delta = {};
+let saveTimer = null;
+function saveDelta() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(delta)); } catch(e) {}
+  }, 400);
+}
+function loadDelta() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    for (const k in d) {
+      const parts = k.split(',');
+      setBlock(+parts[0], +parts[1], +parts[2], d[k]);
+      delta[k] = d[k];
+    }
+  } catch(e) {}
+}
+function clearDelta() {
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(INV_KEY); } catch(e) {}
+  for (const k in delta) delete delta[k];
+}
+function saveSurvival() {
+  try {
+    localStorage.setItem(INV_KEY, JSON.stringify({
+      inventory: survival.inventory, hotbar: survival.hotbar, wear: survival.wear,
+      health: survival.health, hunger: survival.hunger, selectedSlot: selectedSlot
+    }));
+  } catch(e) {}
+}
+function loadSurvival() {
+  try {
+    const d = JSON.parse(localStorage.getItem(INV_KEY) || 'null');
+    if (!d) return;
+    survival.inventory = d.inventory || {};
+    survival.hotbar = (d.hotbar && d.hotbar.length === 9) ? d.hotbar : [null,null,null,null,null,null,null,null,null];
+    survival.wear = d.wear || {};
+    survival.health = (typeof d.health === 'number' && d.health > 0) ? d.health : 20;
+    survival.hunger = typeof d.hunger === 'number' ? d.hunger : 20;
+    survival.dead = false;
+    selectedSlot = Math.max(0, Math.min(8, d.selectedSlot || 0));
+  } catch(e) {}
+}
+
+// ---------- 挖掘速度 / 工具磨损 ----------
+function breakSpeed(block, item) {
+  const h = HARDNESS[block] || 0.5;
+  let mul = 1;
+  if (item === 'wooden_pickaxe') mul = (NEEDS_PICK[block] ? 4.5 : 1.3);
+  else if (item === 'wooden_axe') mul = (block === WOOD || block === PLANKS || block === LEAVES ? 3.5 : 1.1);
+  return mul / h;
+}
+function wearTool(item) {
+  if (!isTool(item)) return;
+  survival.wear[item] = (survival.wear[item] || 0) + 1;
+  if (survival.wear[item] >= TOOL_MAX) {
+    removeItem(item, 1);
+    toast('✿ ' + ITEM_NAMES[item] + ' 坏掉了！再做一把吧');
+  } else {
+    buildHotbar();
+    saveSurvival();
+  }
+}
+
+// ---------- 交互 ----------
+let running = false, pointerLocked = false;
+const keys = {};
+const mouseHold = { left: false, right: false };
+
+// 破坏方块（挖掘进度完成后调用）
+function breakBlock(t) {
+  const b = getBlock(t.x, t.y, t.z);
+  if (b === AIR || b === BEDROCK || b === WATER) return;
+  const item = getSelectedItem();
+  if (NEEDS_PICK[b] && item !== 'wooden_pickaxe') return;
+  setBlock(t.x, t.y, t.z, AIR);
+  delta[t.x+','+t.y+','+t.z] = AIR;
+  saveDelta();
+  rebuildAround(t.x, t.z);
+  spawnBreakParticles(t.x, t.y, t.z, b);
+  sfx('break');
+
+  // 掉落物
+  let drop = DROP[b];
+  if (b === LEAVES) {
+    const r = Math.random();
+    drop = r < 0.3 ? 'apple' : (r < 0.55 ? 'stick' : null);
+  }
+  if (drop) {
+    addItem(drop, 1);
+    if (drop === 'apple' || drop === 'stick') toast('✦ 捡到 ' + ITEM_NAMES[drop] + ' ×1');
+  }
+  wearTool(item);
+  survival.hunger = Math.max(0, survival.hunger - 0.05);
+}
+
+// 放置方块 / 吃苹果
+function placeBlock() {
+  const item = getSelectedItem();
+  if (!isPlaceable(item)) return;
+  if ((survival.inventory[item] || 0) <= 0) return;
+  const t = raycastBlock();
+  if (!t) return;
+  const x = t.px, y = t.py, z = t.pz;
+  const cur = getBlock(x, y, z);
+  if (cur !== AIR && cur !== WATER) return;
+  const pw = player.width;
+  if (x + 1 > player.pos.x - pw && x < player.pos.x + pw &&
+      z + 1 > player.pos.z - pw && z < player.pos.z + pw &&
+      y + 1 > player.pos.y && y < player.pos.y + player.height) return;
+  const b = ITEM_TO_BLOCK[item];
+  setBlock(x, y, z, b);
+  delta[x+','+y+','+z] = b;
+  saveDelta();
+  rebuildAround(x, z);
+  removeItem(item, 1);
+  spawnHeartParticles(x, y, z);
+  sfx('place');
+}
+function useRight() {
+  const item = getSelectedItem();
+  if (item === 'apple') {
+    if (survival.hunger >= 20) { toast('已经吃饱啦～'); return; }
+    removeItem('apple', 1);
+    survival.hunger = Math.min(20, survival.hunger + 6);
+    toast('♥ 吃了红苹果，饱食度 +6');
+    sfx('pop');
+    renderVitals(); saveSurvival();
+    return;
+  }
+  placeBlock();
+}
+
+// 按住左键的挖掘进度
+let lastNeedPickMsg = 0;
+function updateMining(dt) {
+  const bar = document.getElementById('minebar');
+  const fill = bar.querySelector('i');
+  if (!pointerLocked || !running || survival.dead || craftOpen || !mouseHold.left) {
+    mining = null; bar.style.display = 'none'; return;
+  }
+  const t = raycastBlock();
+  if (!t) { mining = null; bar.style.display = 'none'; return; }
+  const b = getBlock(t.x, t.y, t.z);
+  if (b === AIR || b === BEDROCK || b === WATER) { mining = null; bar.style.display = 'none'; return; }
+  const item = getSelectedItem();
+  if (NEEDS_PICK[b] && item !== 'wooden_pickaxe') {
+    mining = null; bar.style.display = 'none';
+    const now = performance.now();
+    if (now - lastNeedPickMsg > 2500) {
+      lastNeedPickMsg = now;
+      toast('⛏ 石头要用木镐挖！按 E 打开合成台');
+    }
+    return;
+  }
+  if (!mining || mining.x !== t.x || mining.y !== t.y || mining.z !== t.z) {
+    mining = { x: t.x, y: t.y, z: t.z, progress: 0 };
+  }
+  mining.progress += dt * breakSpeed(b, item);
+  bar.style.display = 'block';
+  fill.style.width = Math.min(100, mining.progress * 100) + '%';
+  if (mining.progress >= 1) {
+    const done = { x: mining.x, y: mining.y, z: mining.z };
+    mining = null;
+    bar.style.display = 'none';
+    breakBlock(done);
+  }
+}
+
+// ---------- 死亡 / 重生 ----------
+function die(reason) {
+  if (survival.dead) return;
+  survival.dead = true; deathOpen = true;
+  mouseHold.left = false; mouseHold.right = false;
+  document.getElementById('minebar').style.display = 'none';
+  document.getElementById('deathPanel').style.display = 'flex';
+  toast(reason);
+  document.exitPointerLock();
+  saveSurvival();
+}
+function respawn() {
+  const sp = findSpawn();
+  player.pos.set(sp.x, sp.y, sp.z);
+  player.vel.set(0, 0, 0);
+  survival.dead = false; deathOpen = false;
+  survival.health = 20; survival.hunger = 20;
+  drownTick = 0; hungerTick = 0; healTick = 0;
+  fallPeak = null;
+  document.getElementById('deathPanel').style.display = 'none';
+  buildHotbar(); saveSurvival(); updateHeldItem();
+  toast('♥ 重生啦！背包物品都还在');
+  if (running) renderer.domElement.requestPointerLock();
+}
+function damage(n, reason) {
+  if (survival.dead) return;
+  survival.health = Math.max(0, survival.health - n);
+  renderVitals(); saveSurvival();
+  if (survival.health <= 0) die(reason || '你挂了');
+}
+
+// ---------- 输入事件 ----------
+document.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code.indexOf('Digit') === 0) {
+    const n = +e.code.slice(5);
+    if (n >= 1 && n <= 9) {
+      selectedSlot = n - 1;
+      mining = null;
+      buildHotbar(); updateHeldItem(); saveSurvival();
+    }
+  }
+  if (e.code === 'KeyE' && running && !survival.dead) {
+    if (craftOpen) closeCraft(); else openCraft();
+  }
+  if (e.code === 'KeyF') {
+    player.flying = !player.flying;
+    player.vel.y = 0;
+    document.getElementById('flytip').style.display = player.flying ? 'block' : 'none';
+  }
+  if (e.code === 'KeyV') {
+    player.thirdPerson = !player.thirdPerson;
+    updateHeldItem();
+    sfx('pop');
+  }
+});
+document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.addEventListener('mousemove', e => {
+  if (!pointerLocked) return;
+  const s = 0.0022;
+  player.yaw -= e.movementX * s;
+  player.pitch -= e.movementY * s;
+  player.pitch = Math.max(-Math.PI/2 + 0.01, Math.min(Math.PI/2 - 0.01, player.pitch));
+});
+document.addEventListener('mousedown', e => {
+  if (!pointerLocked || !running || survival.dead || craftOpen) return;
+  if (e.button === 0) mouseHold.left = true;      // 挖掘由主循环驱动
+  if (e.button === 2) { mouseHold.right = true; useRight(); }
+});
+document.addEventListener('mouseup', e => {
+  if (e.button === 0) { mouseHold.left = false; mining = null; document.getElementById('minebar').style.display = 'none'; }
+  if (e.button === 2) mouseHold.right = false;
+});
+document.addEventListener('wheel', e => {
+  if (!pointerLocked) return;
+  selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : -1) + 9) % 9;
+  mining = null;
+  buildHotbar(); updateHeldItem(); saveSurvival();
+}, { passive: true });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+setInterval(() => {
+  if (!pointerLocked || !running || survival.dead || craftOpen) return;
+  if (mouseHold.right) useRight();
+}, 200);
+
+renderer.domElement.addEventListener('click', () => {
+  if (running && !pointerLocked && !craftOpen && !deathOpen) renderer.domElement.requestPointerLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  pointerLocked = document.pointerLockElement === renderer.domElement;
+  document.getElementById('crosshair').style.display = pointerLocked ? 'block' : 'none';
+  updateHeldItem();
+  if (pointerLocked) document.getElementById('pause').style.display = 'none';
+  else if (running && !craftOpen && !deathOpen) document.getElementById('pause').style.display = 'flex';
+});
+
+// ---------- 物理 ----------
+let fallPeak = null;
+function update(dt) {
+  const p = player;
+  if (survival.dead || craftOpen) { updateCamera(dt, false); return; }
+  const speed = keys['ShiftLeft'] || keys['ShiftRight'] ? 6 : 4.2;
+  const sinY = Math.sin(p.yaw), cosY = Math.cos(p.yaw);
+  let mx = 0, mz = 0;
+  if (keys['KeyW']) { mx += -sinY; mz += -cosY; }
+  if (keys['KeyS']) { mx += sinY;  mz += cosY;  }
+  if (keys['KeyA']) { mx += -cosY; mz += sinY;  }
+  if (keys['KeyD']) { mx += cosY;  mz += -sinY; }
+  const ml = Math.sqrt(mx*mx + mz*mz);
+  if (ml > 0) { mx /= ml; mz /= ml; }
+  p.vel.x = mx * speed;
+  p.vel.z = mz * speed;
+
+  // 走路动画
+  const moving = ml > 0 && (p.onGround || p.flying);
+  if (moving) p.walkCycle += dt * speed * 2.2; else p.walkCycle *= 0.8;
+
+  const swim = inWater();
+  if (p.flying) {
+    p.vel.y = 0;
+    if (keys['Space']) p.vel.y = 6;
+    if (keys['ControlLeft']) p.vel.y = -6;
+  } else if (swim) {
+    p.vel.y -= 8 * dt;
+    if (keys['Space']) p.vel.y = 3.2;
+    p.vel.y = Math.max(-3, Math.min(3.2, p.vel.y));
+  } else {
+    p.vel.y -= 26 * dt;
+    if (p.vel.y < -40) p.vel.y = -40;
+    if (keys['Space'] && p.onGround) { p.vel.y = 8.6; p.onGround = false; }
+  }
+
+  const nx = p.pos.x + p.vel.x * dt;
+  if (!collidesAt(nx, p.pos.y, p.pos.z)) p.pos.x = nx;
+  const nz = p.pos.z + p.vel.z * dt;
+  if (!collidesAt(p.pos.x, p.pos.y, nz)) p.pos.z = nz;
+  const ny = p.pos.y + p.vel.y * dt;
+  if (!collidesAt(p.pos.x, ny, p.pos.z)) {
+    p.pos.y = ny; p.onGround = false;
+    if (!p.flying) {
+      if (fallPeak === null) fallPeak = p.pos.y;
+      else fallPeak = Math.max(fallPeak, p.pos.y);
+    }
+  } else {
+    if (p.vel.y < 0) {
+      // 摔落伤害
+      if (!p.onGround && fallPeak !== null && !p.flying) {
+        const drop = fallPeak - p.pos.y;
+        if (drop > 3.5) damage(Math.floor(drop - 3), '摔伤了！小心脚下 ♥');
+      }
+      p.onGround = true;
+      fallPeak = null;
+    }
+    p.vel.y = 0;
+  }
+
+  p.pos.x = Math.max(0.5, Math.min(WORLD_W - 0.5, p.pos.x));
+  p.pos.z = Math.max(0.5, Math.min(WORLD_D - 0.5, p.pos.z));
+  if (p.pos.y < -20) {
+    damage(20, '掉进虚空了…');
+    if (!survival.dead) { p.pos.y = 50; p.vel.y = 0; fallPeak = null; }
+  }
+
+  // 溺水：头部泡在水里超过 8 秒开始扣血
+  if (getBlock(Math.floor(p.pos.x), Math.floor(p.pos.y + p.eye), Math.floor(p.pos.z)) === WATER) {
+    drownTick += dt;
+    if (drownTick > 8) { drownTick = 6; damage(1, '快憋不住气了！'); }
+  } else drownTick = 0;
+
+  // 饥饿消耗 / 自然回血
+  const drain = (moving ? 0.055 : 0.02) + (mouseHold.left ? 0.03 : 0);
+  survival.hunger = Math.max(0, survival.hunger - drain * dt);
+  if (survival.hunger <= 0) {
+    hungerTick += dt;
+    if (hungerTick >= 4) { hungerTick = 0; damage(1, '饿扁了…吃点苹果吧'); }
+  } else {
+    hungerTick = 0;
+    if (survival.hunger >= 18 && survival.health < 20) {
+      healTick += dt;
+      if (healTick >= 4) {
+        healTick = 0;
+        survival.health = Math.min(20, survival.health + 1);
+        saveSurvival();
+      }
+    } else healTick = 0;
+  }
+  renderVitals();
+  saveTick += dt;
+  if (saveTick > 6) { saveTick = 0; saveSurvival(); }
+
+  // 相机 + 小人朝向
+  updateCamera(dt, moving);
+}
+
+// 相机（第一/第三人称）+ Q 版小人动画
+function updateCamera(dt, moving) {
+  const p = player;
+  const eyeX = p.pos.x, eyeY = p.pos.y + p.eye, eyeZ = p.pos.z;
+  const cosP = Math.cos(p.pitch), sinP = Math.sin(p.pitch);
+  const sinY = Math.sin(p.yaw), cosY = Math.cos(p.yaw);
+  // 相机前方
+  const fx = -sinY * cosP, fy = sinP, fz = -cosY * cosP;
+
+  if (p.thirdPerson) {
+    // 相机在玩家身后，避免穿墙
+    let dist = CAM_DIST;
+    const steps = 10;
+    for (let i = 1; i <= steps; i++) {
+      const d = CAM_DIST * i / steps;
+      const cx = eyeX - fx * d, cy = eyeY - fy * d + 0.2, cz = eyeZ - fz * d;
+      if (collidesAt(cx, cy - 0.2, cz)) { dist = Math.max(0.8, d - 0.4); break; }
+    }
+    camera.position.set(eyeX - fx * dist, eyeY - fy * dist + 0.2, eyeZ - fz * dist);
+    character.visible = true;
+  } else {
+    camera.position.set(eyeX, eyeY, eyeZ);
+    character.visible = false;
+  }
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = p.yaw;
+  camera.rotation.x = p.pitch;
+
+  // 小人位置与朝向（背对相机前方）
+  character.position.set(p.pos.x, p.pos.y, p.pos.z);
+  character.rotation.y = p.yaw + Math.PI; // 面朝移动的前方
+
+  // 走路摆臂摆腿
+  const swing = Math.sin(p.walkCycle) * (moving ? 0.7 : 0);
+  charParts.armL.rotation.x = swing;
+  charParts.armR.rotation.x = -swing;
+  charParts.legL.rotation.x = -swing;
+  charParts.legR.rotation.x = swing;
+  // 跳跃时举手
+  if (!p.onGround && !p.flying) {
+    charParts.armL.rotation.x = -2.4;
+    charParts.armR.rotation.x = -2.4;
+  }
+  // 头微微动
+  charParts.head.rotation.y = Math.sin(p.walkCycle * 0.5) * 0.05;
+}
+
+// ---------- 昼夜循环 ----------
+let dayTime = 0.32;
+function updateSky(dt) {
+  dayTime = (dayTime + dt / 300) % 1;
+  const ang = dayTime * Math.PI * 2 - Math.PI / 2;
+  const sunH = Math.sin(ang);
+  const day = Math.max(0, Math.min(1, sunH * 1.4 + 0.2));
+  const dusk = Math.max(0, 1 - Math.abs(sunH) * 3) * 0.4;
+
+  const skyDay = new THREE.Color(0xaee2ff), skyNight = new THREE.Color(0x2a2450), skyDusk = new THREE.Color(0xffb89a);
+  const sky = skyNight.clone().lerp(skyDay, day);
+  sky.lerp(skyDusk, dusk * (1 - day) + dusk * 0.35);
+  scene.background = sky;
+  scene.fog.color.copy(sky);
+
+  hemi.intensity = 0.5 + day * 0.55;
+  sun.intensity = 0.25 + day * 0.8;
+
+  // 太阳（带笑脸）位置
+  const sunX = camera.position.x + Math.cos(ang) * 120;
+  const sunY = camera.position.y + Math.abs(sunH) * 100 + 10;
+  const sunZ = camera.position.z + 60;
+  sun.position.set(sunX, sunY, sunZ);
+  sunSprite.position.set(sunX, sunY, sunZ);
+  sunSprite.material.opacity = day;
+}
+
+// ---------- 出生点 ----------
+function scanSpawn(accept) {
+  for (let r = 0; r < 46; r++) {
+    for (let a = 0; a < 16; a++) {
+      const x = Math.floor(WORLD_W/2 + Math.cos(a * Math.PI/8) * r);
+      const z = Math.floor(WORLD_D/2 + Math.sin(a * Math.PI/8) * r);
+      if (x < 2 || x >= WORLD_W-2 || z < 2 || z >= WORLD_D-2) continue;
+      let surface = -1;
+      for (let y = WORLD_H - 1; y > 1; y--) {
+        const b = getBlock(x, y, z);
+        if (b !== AIR && b !== WATER && b !== LEAVES && b !== PINK && b !== YELLOW && b !== CYAN) { surface = y; break; }
+      }
+      if (surface < 0) continue;
+      const below = getBlock(x, surface, z);
+      const feet = getBlock(x, surface + 1, z);
+      const head = getBlock(x, surface + 2, z);
+      if (feet !== AIR && feet !== PINK && feet !== YELLOW && feet !== CYAN) continue;
+      if (head !== AIR) continue;
+      let ok = false;
+      if (accept === 1) ok = (below === GRASS);
+      else if (accept === 2) ok = (below === GRASS || below === SNOW);
+      else ok = (below === GRASS || below === SNOW || below === DIRT || below === STONE);
+      if (!ok) continue;
+      let nearTree = false;
+      for (let dx = -1; dx <= 1 && !nearTree; dx++)
+        for (let dz = -1; dz <= 1 && !nearTree; dz++)
+          for (let dy = 1; dy <= 5; dy++)
+            if (getBlock(x+dx, surface+dy, z+dz) === WOOD) { nearTree = true; break; }
+      if (nearTree) continue;
+      return { x: x + 0.5, y: surface + 1, z: z + 0.5 };
+    }
+  }
+  return null;
+}
+function findSpawn() {
+  return scanSpawn(1) || scanSpawn(2) || scanSpawn(3) ||
+         { x: WORLD_W/2 + 0.5, y: 45, z: WORLD_D/2 + 0.5 };
+}
+
+// ---------- 菜单流程 ----------
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('loadbar').style.width = '20%';
+  setTimeout(() => {
+    generateWorld();
+    document.getElementById('loadbar').style.width = '55%';
+    setTimeout(() => {
+      loadDelta();
+      rebuildAllChunks();
+      document.getElementById('loadbar').style.width = '90%';
+      setTimeout(() => {
+        const sp = findSpawn();
+        player.pos.set(sp.x, sp.y, sp.z);
+        player.vel.set(0,0,0);
+        player.yaw = 0; player.pitch = -0.3;
+        survival.dead = false; deathOpen = false; craftOpen = false;
+        fallPeak = null; drownTick = 0; hungerTick = 0; healTick = 0;
+        loadSurvival();
+        document.getElementById('loading').style.display = 'none';
+        running = true;
+        buildHotbar();
+        updateHeldItem();
+        renderVitals();
+        const tb = document.getElementById('titlebar');
+        tb.textContent = '♥ 空手开局：砍树得原木 → 按 E 合成木板/木棍 → 做木镐和木斧';
+        tb.style.opacity = 1;
+        setTimeout(() => { tb.style.opacity = 0; }, 4500);
+        setTimeout(() => { if (running) toast('先去砍棵树吧！按住左键挖掘，按 E 打开合成台'); }, 4700);
+        renderer.domElement.requestPointerLock();
+      }, 50);
+    }, 50);
+  }, 50);
+}
+function quitToMenu() {
+  running = false;
+  craftOpen = false; deathOpen = false;
+  document.getElementById('pause').style.display = 'none';
+  document.getElementById('craftPanel').style.display = 'none';
+  document.getElementById('deathPanel').style.display = 'none';
+  document.getElementById('minebar').style.display = 'none';
+  document.getElementById('heldItem').style.display = 'none';
+  document.getElementById('menu').style.display = 'flex';
+  document.exitPointerLock();
+}
+document.getElementById('playBtn').addEventListener('click', startGame);
+document.getElementById('resetBtn').addEventListener('click', () => {
+  clearDelta();
+  survival.inventory = {};
+  survival.hotbar = [null,null,null,null,null,null,null,null,null];
+  survival.wear = {};
+  survival.health = 20; survival.hunger = 20; survival.dead = false;
+  selectedSlot = 0; mining = null;
+  startGame();
+});
+document.getElementById('resumeBtn').addEventListener('click', () => {
+  document.getElementById('pause').style.display = 'none';
+  renderer.domElement.requestPointerLock();
+});
+document.getElementById('quitBtn').addEventListener('click', quitToMenu);
+document.getElementById('craftClose').addEventListener('click', closeCraft);
+document.getElementById('respawnBtn').addEventListener('click', respawn);
+document.getElementById('helpBtn').addEventListener('click', () => {
+  alert(
+    '【生存模式 · 操作说明】\n\n' +
+    'W A S D —— 移动（Shift 加速）\n' +
+    '鼠标 —— 转视角，滚轮 / 1~9 切换物品\n' +
+    '按住左键 —— 挖掘方块（有进度条，工具更快）\n' +
+    '右键 —— 放置方块 / 吃苹果\n' +
+    '空格 —— 跳跃 / 游泳 / 飞行上升\n' +
+    'E —— 打开合成台 ★ 最重要\n' +
+    'V —— 第一 / 第三人称切换\n' +
+    'F —— 飞行（作弊）\n' +
+    'Esc —— 暂停\n\n' +
+    '【生存流程】\n' +
+    '1. 空手砍树，拿到原木\n' +
+    '2. 按 E：原木×1 → 木板×4\n' +
+    '3. 木板×2 → 木棍×4\n' +
+    '4. 木板×3 + 木棍×2 → 木镐 / 木斧\n' +
+    '5. 石头、圆石必须用木镐才能挖；木斧砍树快 3.5 倍\n\n' +
+    '生命 ♥ 与饥饿：摔落、溺水、饥饿会掉血；\n' +
+    '吃饱时会自动回血，树叶有概率掉苹果（右键吃）。\n' +
+    '工具用 60 次会损坏，可以再合成一把。\n' +
+    '背包与建筑都会自动保存。'
+  );
+});
+
+// ---------- 主循环 ----------
+let lastT = performance.now(), fpsN = 0, fpsT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  if (!running) return;
+
+  update(dt);
+  updateMining(dt);
+  updateSky(dt);
+  updateParticles(dt);
+
+  for (let ci = 0; ci < clouds.length; ci++) {
+    const c = clouds[ci];
+    c.position.x += dt * 1.0;
+    if (c.position.x > WORLD_W + 30) c.position.x = -30;
+  }
+
+  const t = raycastBlock();
+  if (t) {
+    highlight.visible = true;
+    highlight.position.set(t.x + 0.5, t.y + 0.5, t.z + 0.5);
+    const b = getBlock(t.x, t.y, t.z);
+    document.getElementById('blockinfo').textContent =
+      (BLOCK_NAMES[b] || '') +
+      (NEEDS_PICK[b] && getSelectedItem() !== 'wooden_pickaxe' ? ' · 需要 ⛏ 木镐' : '');
+  } else {
+    highlight.visible = false;
+    document.getElementById('blockinfo').textContent = '';
+  }
+
+  fpsN++; fpsT += dt;
+  if (fpsT >= 1) {
+    document.getElementById('fps').textContent = 'FPS: ' + fpsN;
+    fpsN = 0; fpsT = 0;
+  }
+  document.getElementById('pos').textContent =
+    'XYZ: ' + player.pos.x.toFixed(1) + ' / ' + player.pos.y.toFixed(1) + ' / ' + player.pos.z.toFixed(1);
+
+  renderer.render(scene, camera);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+requestAnimationFrame(loop);
+
+}
+</script>
+</body>
+</html>

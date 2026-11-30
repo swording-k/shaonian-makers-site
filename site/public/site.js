@@ -53,25 +53,35 @@
     root.append(style);
     const updateOceanLayout = () => {
       const copy = document.querySelector('.hero-copy');
-      ocean.element.style.setProperty('--composer-mobile-top', (document.querySelector('.hero-grid').offsetTop + copy.offsetTop + copy.offsetHeight + 30) + 'px');
+      const grid = document.querySelector('.hero-grid');
+      const sticky = host.parentElement;
+      const object = el('hero-object');
+      const extra = window.matchMedia('(max-width: 960px)').matches && object ? object.offsetHeight + 46 : 0;
+      /* 手机端品牌标放在文案和输入框之间：输入框整体下移 logo 高度，首屏栅格间距一起让开。 */
+      sticky.style.setProperty('--composer-mobile-top', (grid.offsetTop + copy.offsetTop + copy.offsetHeight + 30 + extra) + 'px');
+      grid.style.setProperty('--hero-grid-mobile-gap', (230 + extra) + 'px');
       ocean.update({height: host.parentElement.clientHeight});
     };
     new ResizeObserver(updateOceanLayout).observe(host.parentElement);
     updateOceanLayout();
   }
 
-  /* 首屏中央的品牌标：粒子（默认）或玻璃，?hero=glass 切换。只在桌面布局挂载，
+  /* 首屏中央的品牌标：粒子（默认）或玻璃，?hero=glass 切换。桌面和手机都挂，
      页面 load 之后再取 three.js 包，不抢首屏。 */
   function initHeroObject() {
     const host = el('hero-object');
     if (!host) return;
-    const desktop = window.matchMedia('(min-width: 961px)');
+    const compact = window.matchMedia('(max-width: 960px)');
     const variant = new URLSearchParams(location.search).get('hero') === 'glass' ? 'glass' : 'particle';
     let loaded = false;
+    let mounted = null;
+    const mount = () => {
+      mounted?.destroy();
+      mounted = window.HeroObject?.mount(host, { variant, src: './assets/brand-wave-512.png' }) || null;
+    };
     const load = () => {
       if (loaded) return;
       loaded = true;
-      const mount = () => window.HeroObject?.mount(host, { variant, src: './assets/brand-wave-512.png' });
       const offlineBundle = el('offline-hero-object');
       if (offlineBundle) {
         const script = document.createElement('script');
@@ -87,13 +97,11 @@
       document.head.append(script);
     };
     const schedule = () => {
-      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2500 });
+      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 800 });
       else setTimeout(load, 800);
     };
-    if (!desktop.matches) {
-      desktop.addEventListener('change', (event) => { if (event.matches) schedule(); }, { once: true });
-      return;
-    }
+    /* 跨断点重挂：手机版粒子数按面积缩过，直接改成桌面尺寸会偏稀。 */
+    compact.addEventListener('change', () => { if (loaded) mount(); });
     if (document.readyState === 'complete') schedule();
     else addEventListener('load', schedule, { once: true });
   }
@@ -240,6 +248,15 @@
     }
     near.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
     past.sort((a, b) => (b.end || 0) - (a.end || 0));
+
+    /* 往期回顾按日期倒序（新的在前）。数据里的 date 是「2026年11月29日」，
+       没有 start/end，所以单独取年月日排序，避免依赖 JSON 里的数组顺序。 */
+    const historyKey = (item) => {
+      const guess = String(item.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/)
+        || String(item.id || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      return guess ? `${guess[1]}${String(guess[2]).padStart(2, '0')}${String(guess[3]).padStart(2, '0')}` : '';
+    };
+    history.sort((a, b) => historyKey(b).localeCompare(historyKey(a)));
 
     el('upcoming').replaceChildren(...(near.length
       ? near.map(eventCard)
@@ -391,9 +408,10 @@
         opacity: 0, y: -46, scale: .97, ease: 'none',
         scrollTrigger: {trigger: '#manifesto', start: 'top 88%', end: 'top 42%', scrub: .45},
       });
-      /* The object mounts after this runs, so its CSS opacity is still 0 here; pin the start values explicitly. */
-      gsap.fromTo('.hero-object', {opacity: 1, y: 0, scale: 1}, {
-        opacity: 0, y: -46, scale: .97, ease: 'none', immediateRender: false,
+      /* The object mounts after this runs, so its CSS opacity is still 0 here; pin the start values explicitly.
+         x/y start at 0 because the mark is centred by CSS margins, not by a translate GSAP would have to decode. */
+      gsap.fromTo('.hero-object', {opacity: 1, x: 0, y: 0, scale: 1}, {
+        opacity: 0, x: 0, y: -46, scale: .97, ease: 'none', immediateRender: false,
         scrollTrigger: {trigger: '#manifesto', start: 'top 88%', end: 'top 42%', scrub: .45},
       });
       gsap.to('.hero-stage', {

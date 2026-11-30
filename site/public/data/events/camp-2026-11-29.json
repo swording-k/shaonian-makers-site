@@ -1,0 +1,218 @@
+{
+  "id": "camp-2026-11-29",
+  "title": "11 月 29 日 · 青少年 AI 一日营",
+  "date": "2026年11月29日",
+  "cover": "./assets/events/camp-2026-11-29/photo-01.jpg",
+  "summary": "一天时间，孩子们从「AI 到底能做什么」开始，到亲手做出能打开、能玩的作品：雷霆战机、Q 版我的世界、3D 忍者对决……每一件都放在本页，点开就能玩。",
+  "body": "上午从「AI 能做什么、不能做什么」开始，把想法拆成能做的小项目；下午自己写提示词、改代码、反复试跑，直到作品能打开、按钮有反应。\n\n下面六件作品全是当天孩子自己做的：有射击游戏、有 Q 版沙盒世界、有 3D 竞技场，还有一个给娃娃换装的服装设计店。它们不是课件里抄来的模板，而是每个孩子按自己的想法一点点改出来的。\n\n一天结束，每个孩子都带着自己的作品和一份创作天赋报告回家。",
+  "channelsUrl": "https://weixin.qq.com/sph/AMQ1sVM72V",
+  "articleUrl": "",
+  "photos": [
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-01.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-02.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-03.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 898
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-04.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-05.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-06.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-07.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-08.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 1200
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-09.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-10.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-11.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-12.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-13.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-14.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-15.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 1200
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-16.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-17.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-18.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-19.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-20.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-21.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-22.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-23.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-29/photo-24.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    }
+  ],
+  "works": [
+    {
+      "id": "w01",
+      "author": "67",
+      "title": "一键打开mc",
+      "cover": "./works/camp-2026-11-29/w01/cover.jpg",
+      "url": "./works/camp-2026-11-29/w01/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w02",
+      "author": "刘祺",
+      "title": "雷霆战机",
+      "cover": "./works/camp-2026-11-29/w02/cover.jpg",
+      "url": "./works/camp-2026-11-29/w02/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w03",
+      "author": "yoyo",
+      "title": "糖果世界",
+      "cover": "./works/camp-2026-11-29/w03/cover.jpg",
+      "url": "./works/camp-2026-11-29/w03/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w04",
+      "author": "曾子骐",
+      "title": "三角洲",
+      "cover": "./works/camp-2026-11-29/w04/cover.jpg",
+      "url": "./works/camp-2026-11-29/w04/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w05",
+      "author": "果果",
+      "title": "服装设计店",
+      "cover": "./works/camp-2026-11-29/w05/cover.jpg",
+      "url": "./works/camp-2026-11-29/w05/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w06",
+      "author": "田星柯",
+      "title": "火影忍者",
+      "cover": "./works/camp-2026-11-29/w06/cover.jpg",
+      "url": "./works/camp-2026-11-29/w06/忍者对决3D/index.html",
+      "kind": "zip",
+      "note": ""
+    }
+  ],
+  "sections": [
+    "video",
+    "text",
+    "works",
+    "photos"
+  ]
+}

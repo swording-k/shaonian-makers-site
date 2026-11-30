@@ -57,6 +57,10 @@ async function copyTree(relative, { optional = false } = {}) {
 
 await copyTree('data');
 await copyTree('assets/events', { optional: true });
+/* 课程海报（365 社群详情页的内容一览图） */
+await copyTree('assets/community', { optional: true });
+/* 孩子的作品（build-events-from-base.mjs 解压到 works/<场次>/），没有就不带 */
+await copyTree('works', { optional: true });
 
 for (const path of ['index.html', 'event.html']) {
   const html = (await readFile(new URL(path, source), 'utf8'))

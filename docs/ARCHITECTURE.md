@@ -35,3 +35,7 @@ Worker 将 `/events/<slug>/` 映射为详情 HTML，前端按活动 ID 从 `/api
 - 同步脚本两套数据源：本机 `lark-cli`（已登录的用户身份，用于验收），CI 用自建应用凭据（`FEISHU_APP_ID` / `FEISHU_APP_SECRET` / `FEISHU_BASE_TOKEN` / `FEISHU_TABLE_ID`）。
 - 定时任务在 `.github/workflows/sync-feishu-events.yml`，30 分钟一次，也可手动 `gh workflow run`。首次需把脚本和 workflow 一并放进 `main`。
 - `site/src/worker.mjs` 的实时接口保留为备选方案，但线上 Pages 没有后端，不再作为主路径。
+
+## 活动页 v2：推文 + 作品墙 + 相册（2026-11-30 晚设计，待实现）
+
+仍为纯静态。数据源从一张活动表扩为两张：活动表 `tblVLvZqoOwoS6LT`（标题 / 日期 / 推文正文 / 视频号 / 现场照片）+ 作品表 `tblwLLMIkgGVutx0`（学员 / 作品文件或链接 / 官网展示）。`site/tools/build-events.mjs` 按「场次日期 = 活动日期」合并，产出每场一个 `data/events/<slug>.json`、照片 `assets/events/<slug>/`、可直接托管的解压作品 `works/<slug>/<作品id>/`。`event.html` 只加载当前场次的 JSON。不引入服务端；登录 / 付费 / 评论出现时再评估。完整设计与隐私规则见 [EVENT-WORKFLOW.md](EVENT-WORKFLOW.md)。

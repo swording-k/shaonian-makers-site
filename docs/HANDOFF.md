@@ -1,3 +1,163 @@
+## 2026-11-30 晚（续 6）活动页细修：11-22 封面换合照 + 照片被拉伸的根因
+
+**用户反馈**：① 11-22 的封面别用 PPT 首页，用图集里那张合照；② 28 号图集里有的竖图被拉成横图、横图被压成竖图，「不能擅自改图片比例」。
+
+**封面（11-22）**：从 20 张现场照里挑出合照 `photo-15.jpg`（1600×900，孩子们在「热烈欢迎」屏前比耶，构图最正；`photo-09` 是竖幅合影但上方三分之一全是天花板，不适合当封面）。`data/events/camp-2026-11-22.json` 的 `cover` 与 `data/past-events.json` 里这一场的 `cover` 都指向 `photo-15.jpg`，首页卡片与活动页顶部视频卡同时生效；`renderGallery(event, poster)` 会把 poster 那张从图集里跳过，所以不会出现同一张图两次，图集从 20 张变 19 张。
+
+**比例问题根因**：照片墙的宽高比是 JSON 里的 `w/h` 写死成 inline `aspect-ratio` 的。生成时用 `sips -Z 1600` 转图、`sips -g pixelWidth/pixelHeight` 读尺寸——**sips 读的是旋转前的原始像素**，而手机竖拍照片带 EXIF 方向标记，浏览器会先转 90° 再显示。于是同一张图：JSON 里 1600×1200，浏览器 `naturalWidth/naturalHeight` 是 1200×1600，宽高比正好反了，页面就按 1.33 去撑一张 0.75 的竖图 → 竖图被拉宽。三场共 7 张中招（22 两张、28 五张），29 恰好没有。
+
+**改动**
+- `site/tools/build-events-from-base.mjs`：`placePhoto()` 从 sips 换成 `magick -auto-orient -strip -resize '1600x1600>' -quality 82`，再用 `identify -format '%w %h'` 读宽高——方向烧进像素，读到的就是浏览器看到的。另加 `.override.json` 支持（`cover/summary/body/channelsUrl/articleUrl`），避免下次重跑把手工换的封面刷回 PPT。
+- 新建 `site/tools/fix-photo-orientation.mjs`：就地修已生成的场次，`-auto-orient -strip` 重写文件并按真实尺寸回写 JSON 的 `w/h`，不重新下载。
+- `data/events/camp-2026-11-22.override.json`：固定 `cover` = 合照。
+
+**验证**
+- 三场逐张比对 `naturalWidth/naturalHeight` 与显示框宽高比：29 的 24 张、22 的 20 张全部一致；28 的 11 张现场照一致，剩下 1 张「不一致」是顶部视频卡（`is-contain` + `object-fit:contain`，等比缩放留边，不是拉伸）。
+- 首页顺序 29 → 28 → 22，22 卡片封面已是合照。
+- 整页截图在 `docs/preview/2026-11-30-活动页预览/`：`11-22-封面换成合照.jpg`、`28-照片墙-比例修复.jpg`、`00-首页顺序-22封面对照.jpg`。截图脚本要先强制 `loading=eager` 并逐屏滚动，否则懒加载的图没进来，会截出空白格。
+
+**仍未做**：线上 `main` 还是旧版；11-28 正文仍是通用两段话术（未提「太阳系工作台」「卡丁车」）；作品卡是否公开孩子真名未定。
+
+## 2026-11-30 晚（续 5）首屏不再空等：静态品牌图占位，粒子就绪后淡入（已发布）
+
+**用户反馈**：「刷新出网页之后，过一会儿才刷新出来（logo 才出现）」。
+
+**原因**：粒子包 729 KB，是刻意排在 `load` 之后、空闲时才取的（`requestIdleCallback` timeout 2500ms），为了不拖首屏绘制。国内网络到 GitHub Pages 实测：HTML DOMContentLoaded 3.3s、load 9.8s，24 KB 的品牌图从 0.6s 发起到 1.4s 才下完，729 KB 的粒子包更靠后——所以中间那一段时间那块区域是完完全全的空白。
+
+**改动（三个文件）**
+- `index.html`：`#hero-object` 内加 `<img class="hero-object-poster" src="./assets/brand-wave-512.png" width="512" height="512" alt="" decoding="async">`。
+- `site.css`：`.hero-object-poster` 绝对铺满宿主、`object-fit:contain`、`opacity .92`、500ms 淡出；`.hero-object[data-state="ready"] .hero-object-poster{opacity:0}`。
+- `site.js`：`requestIdleCallback(load, { timeout: 2500 })` → `800`，粒子提前开始取。
+
+**发布**：commit `5731c35`，只动 `index.html` / `site.css` / `site.js` 三个文件，`?v=` 按 sha256 前 12 位更新（`site.css?v=…`、`site.js?v=af698c823c06`），bundle 未重建。
+
+**验证**
+- 线上 390×844：0.9s 时占位图已显示（opacity 0.92），粒子 ready 后占位图 opacity 0、粒子接管，视觉上是从静态标「点亮」成粒子，没有空白期。
+- 线上 1280×800：滚到第二屏再回顶部，宿主中心仍在 (640,343)，内联样式 `transform: translate(0px, 0px)`，本次改动没有回退之前的居中修复。
+- 注意：无头 Chrome + SwiftShader 软渲染下 ready 要 26–44s，这是软件光栅化造成的，不代表真机；真机预计几秒。
+
+**尚未验证**：真机 iOS Safari / 微信内置浏览器；低端安卓（4800 颗粒子）帧率。若卡，把 `PARTICLE_COMPACT.count` 再降到 3000。
+
+
+## 2026-11-30 晚（续 4）首页品牌标补上手机端 + 已发布到线上
+
+**用户反馈**：刷新线上没看到变化（当时只改了本地源码）；并要求手机端必须也有粒子标，不能只有桌面。
+
+**先说明**：桌面端和手机端从来不是两套页面，是同一个 `index.html` + 同一套 `site.css` / `site.js`，靠 `@media` 分断点。之前手机端是「降级」：`<961px` 时 `.hero-object{display:none}` 且 `initHeroObject()` 直接 return，hover 类效果包在 `@media (hover:hover)` 里。
+
+**这次改动**
+- `site.js`：`initHeroObject()` 去掉桌面判断，所有宽度都挂载；`hero-object` 跨 960px 断点重挂（粒子数不同）；`initHeroOcean()` 的 `updateOceanLayout()` 在手机端把 `--composer-mobile-top` 整体下移「标志高度 + 46」，同时写 `--hero-grid-mobile-gap`，输入框和下面卡片区一起让开。
+- `site.css`：`.hero-object` 基础样式（canvas、`data-state`）提到媒体查询外；`≤960px` 用 `left:0;right:0;margin-inline:auto` 居中、`top: calc(var(--composer-mobile-top) - 尺寸 - 40px)`，尺寸 `clamp(150px,44vw,210px)`；`.hero-grid` 手机端 gap 改读变量。
+- `site/components/hero-object/index.ts`：新增 `PARTICLE_COMPACT`（4800 颗、推开半径 90、`orbit:false`）；挂载后把 canvas 的 `touch-action` 改回 `pan-y`（OrbitControls 构造时写死 `none`，手机手指落在标志上会滚不动页）；补 `pointerup/pointercancel` → 合成 `pointerleave`，否则触摸抬起后粒子以为指针还按着、回不了原位。`bundle.js` 已重建（729 KB）。
+- **为什么手机端关 orbit**：开了以后在手机上拖一下就把相机拧歪，标志再也回不到正面，品牌标看起来是歪的；桌面保留 orbit（鼠标拖动才触发）。
+
+**发布**：线上是 GitHub Pages（`main` 根目录）。只把 `site.css` / `site.js` / `index.html`（版本号）/ `components/hero-object/bundle.js` 四个文件提交到 `main`（commit `2fa50bf`），**没有**带上工作区里未验收的活动页、作品墙等改动。推送后实测 `https://youngmakers.com.cn/` 的新版本号与内容已生效。
+
+**验证**
+- 线上桌面 1280×800：滚轮下滑 720px 再回顶，`#hero-object` 中心 (640,343) 前后一致，内联样式 `transform: translate(0px, 0px)`。
+- 线上手机 390×844（触屏模拟）：标志 172px 居中在 y 454，输入框顶 666，间距 40；横划标志页面不滚、竖划页面正常滚动（scrollY 129）；拖动后松手粒子回到正面形态。
+- 平板 768×1024、桌面 1024/1440/1920/1000 均无重叠、滚回不位移。
+
+**未验证**：真机 iOS Safari / 微信内置浏览器；低端安卓机的粒子性能（4800 颗 + 字符鲨鱼同时跑）。
+
+## 2026-11-30 晚（续 3）修复首页粒子 logo 滚动后掉位；核对手机端效果
+
+**现象**：桌面首屏中央的粒子品牌标，刷新时居中；滚到第二屏再滚回顶部，logo 往下掉约半个高度，横向仍居中，只有刷新才恢复。线上已存在（线上 `site.js` / `site.css` 的 hero 段与本地一致）。
+
+**根因**：不是渲染内核（three / OrbitControls / 粒子模拟都没动相机和 DOM），是 GSAP 3.15 与 CSS `translate` 属性的交互。`.hero-object` 原来用 `left:50%; top:37%; translate:-50% -50%` 居中；GSAP 的滚动淡出第一次渲染时会把元素上的 translate/rotate/scale 折进自己的 transform，并且只在 `Math.round(offsetWidth/2) === Math.round(-矩阵平移量)` 时才把 `-50%` 还原成 `xPercent/yPercent`。logo 宽是 `clamp(260px, 26vw, 380px)`：1440 宽 → 374.4px 判断成立（无头 Chrome 1440 复现不出来），1280 宽 → 332.8px 取整后不相等，y 被当成普通像素，`site.js` 里 `fromTo('.hero-object', {y: 0, …})` 又把 y 钉成 0，于是竖直方向那半个高度（1280 宽时 167px）永久丢失。
+
+**改动**（仅 2 个文件，未发布）：
+- `site/public/site.css`：`.hero-object` 改为 `--hero-object-size` 变量 + `width/height` + 负 `margin` 走布局居中，去掉 `translate` 和 `aspect-ratio`；注释写明原因。
+- `site/public/site.js`：`fromTo` 起止值都补 `x: 0`（居中已在布局里，GSAP 的 x/y 起点就是 0）。
+- `site/components/hero-object/README.md` 「页面侧」段同步更正。
+
+**验证**（无头 Chrome + CDP，滚轮慢滑 720px 再滑回，对比 `#hero-object` 的 `getBoundingClientRect` 与截图）：修复前 1280×800 滚回后中心 y 343 → 510（掉 167px，截图里 logo 压在输入框上）；修复后 1280×800 / 1440×790 / 1100×700 / 1920×1080 / 1000×900 五种宽度滚回后中心与初始完全一致，内联样式为 `transform: translate(0px, 0px)`。**未验证**：真机 Safari / 有 GPU 的 Chrome 的合成表现；Aha 浏览器本次视口为 0×0 无法截图，以上截图都是无头软件渲染。
+
+**手机端（390×844，触屏模拟）核对**：① 粒子 logo 在 <961px 根本不挂载（`.hero-object{display:none}`，`initHeroObject` 直接返回），首屏那块位置被「你想做出什么?」输入框填满，所以手机端没有这个 logo、也不存在这个 bug；② 导师卡 hover 放大包在 `@media (hover: hover)` 里，触屏不生效，手机端是静态海报；③ 其它 `:hover`（导航、按钮、课程行、活动卡）在触屏上变成「点一下后保持高亮」，只是样式，不影响功能；④ 字符鲨鱼海洋触屏时鱼群不跟手指，但 `pointerdown` 有点击水花；卡片堆叠 `card-swap` 支持 pointer 拖动。结论：手机端不是「做不到」，是前面同事已经按触屏做了降级，但粒子 logo 手机端目前是空白，要不要补一个触屏版（手指推开粒子 / 自动漂浮）待用户决定。
+
+**下一步**：用户决定是否发布（`npm run build:static` → `dist/static` 覆盖到 `main` 根，流程见 README）。本次只改了 2 个文件，发布时注意本地工作区还有大量未提交改动（活动页、作品墙等），先确认要一起带上线的内容。
+
+
+## 2026-11-30 晚（续 5）11-28 视频号链接更正
+
+28 号与 29 号各发了一条视频，此前 28 误用了 29 的链接（`AMQ1sVM72V`）。已在活动表 28 行（`reczz28fqlryW9RN`）改回 `https://weixin.qq.com/sph/A1JONJyCYA`，并同步 `data/events/camp-2026-11-28.json` 与 `past-events.json`。核对后三场卡片实际 href 分别为：29 = `AMQ1sVM72V`、28 = `A1JONJyCYA`、22 = `AwtVM1OP01`。**以后从素材行搬数据到场次时，视频号一定要逐场核对。**
+
+## 2026-11-30 晚（续 4）首页排序修正、11-28 落地、封面不裁标题
+
+- **排序**：`build-events-from-base.mjs` 写 `past-events.json` 时不再「插到最前」，改为按 slug 里的日期倒序；`site.js` 的 `renderEvents` 给 history 加了按 `date`（「2026年11月29日」）提取年月日的排序。现在 29 → 28 → 22，先跑哪一场都不影响。
+- **11-28**：从 Base 跑出 12 张照片 + 4 件作品（彭一一每日英练 / 龚博武侏罗纪斗兽场 / 谢知益植物大战僵尸融合版 / 澳尼植物大战僵尸）。谢知益同一作品有两条记录（1785B 的壳 HTML 和 100KB 的 ZIP），脚本按提交时间保留最新的 ZIP。
+- **附件重试**：一场连下十几件时飞书会偶发 `invalid_response`，`downloadAttachment` 现在重试 3 次（等待 1s、2s）。注意：重跑会先删该场 `works/`，没重试的旧版本会把作品跑丢（29 号曾从 6 件掉到 2 件，已重跑恢复）。
+- **视频封面**：`renderVideo` 在图片 load 后测宽高比，<1.5 时加 `is-contain`，配合 `.event-video-card.is-contain img{object-fit:contain}`，竖版海报不再被 16:9 裁掉标题。
+- **数据变化**：29 号素材又进了一批，照片 15 → 24 张，作品仍 6 件。
+
+## 2026-11-30 晚（续 3）照片墙重做（真瀑布流）+ 整页截图工具
+
+`renderGallery` 改为「按顺序切段 + DP 让最高列最矮」的三列瀑布流（`packColumns/buildGallery/galleryFigure`），`site.css` 的 `.event-gallery` 从 CSS columns 改成 grid 三列 + `.event-gallery-col`；每张 `<img>` 写入 `aspect-ratio`，否则未下载完时高度为 0、分配全乱（这是「末尾一大块空白」的真正原因）。新增 `site/tools/shot.mjs`（CDP `captureBeyondViewport` 整页截图，自动把 lazy 图改 eager；调试端口可能只在 `[::1]`）。预览图在 `docs/preview/2026-11-30-活动页预览/`。
+
+## 2026-11-30 晚（续 2）两场活动页落地：11-22 / 11-29 从 Base 一条命令生成，11-29 带作品墙
+
+**新脚本** `site/tools/build-events-from-base.mjs`（+ `tools/unzip-gbk.py`）：读「官网活动信息收集表单」的活动表 + 素材表、读「收集线下营作品」的作品表 → 照片压缩到 `assets/events/<slug>/`、作品解压托管到 `works/<slug>/wNN/` 并无头 Chrome 截封面 → 写 `data/events/<slug>.json`、更新 `data/past-events.json`。用法 / 定制点 / 过滤规则见 `docs/EVENT-WORKFLOW.md`「架构」节。
+
+**渲染**：`event.js` 新增 `readDetail()`（先读轻索引再拉单场 JSON）和 `renderSections()`（按 `sections` 顺序排 video → text → works → photos），作品墙 `renderWorks()` 每卡 = 截图 + 「点开玩」+ 作品名 + 作者，新标签打开；`event.html` 加 `#event-sections` 容器；`site.css` 加 `.event-section-head / .event-works-grid / .event-work*`；`build-static.mjs` 复制 `works/`（optional）。
+
+**结果**：11-29 = 视频卡 → 正文 → 6 件作品（雷霆战机 / 糖果世界 / 三角洲 / 服装设计店 / 火影忍者 3D / 一键打开mc）→ 15 张照片；11-22 = 视频卡 → 正文 → 20 张照片（作品表 0 条）。家长向简介 / 正文已写回活动表（rev 3），素材表种子行的占位文案已清空。本地 `http://127.0.0.1:8791/event.html?slug=camp-2026-11-29` 已验证桌面与 500px 宽。
+
+**踩坑**：① Windows ZIP 路径带反斜杠，解压成带 `\` 的文件名，`unzip-gbk.py` 统一替换为 `/`；② 无头 Chrome 不开 swiftshader 时 three.js 作品截图是黑屏；③ 同事把 mp4/mov 传进「现场照片」，脚本现在跳过并提示；④ 无头 Chrome 最小窗宽约 500，390 截图是被裁的假溢出；⑤ `event.js` 原来只读 `past-events.json`，索引去掉 body/works 后页面空白——必须再拉单场 JSON。
+
+**未做**：11-28（素材上传中）；三场都未发布，线上仍是旧版；作品表「官网展示 / 展示昵称」等隐藏字段未建；`build-recap-from-base.mjs` 旧脚本仍在（指向旧 Base，可删）。11-22 正文是我按一日营流程写的，需要用户确认。
+
+**下一步**：用户看两场效果 → 28 号素材齐后跑同一条命令 → 决定是否发布 → 发布按 README 流程（`dist/static` 覆盖到 `main` 根）。
+
+
+用户改口：不要「同事填表 → 固定模板自动渲染」，要「表单只做收件箱，每场由智能体定制版式」。设计写进 `docs/EVENT-WORKFLOW.md`「工作模式」节（表单收 → 智能体编 → 确认发；`event.js` 改按 `sections[]` 渲染）。
+
+**授权排查**：lark-cli 当前身份最初为「小许呀」（企业租户 `1a5e80b4…`），读「少年创想家官网内容」Base（`LIe4b…`，my.feishu.cn 个人租户）全部 91403；本机 `~/.lark-cli` 本地档（11-21 登录）token 已失效（99991668）。用户重新登录后身份变为「飞书用户7599ML(宝剑 Killian)」（`ou_f4c2a49a…`），它名下有「问卷」`MbMxbLX9…`（作品表）和「Form」`JyqpbF8V…`（天赋测评），但 `LIe4b…` 仍 91403 且网盘搜不到 → 该 Base 不在用户当前账号下。
+
+**落地（全部在用户账号下，`fcnulw7a3y1f.feishu.cn` 租户）**：
+- 改名：Base「问卷」→「收集线下营作品」（表→「作品」），Base「Form」→「天赋报告」（表→「答卷」）。脚本均按 ID 引用，不受影响。
+- 新建 Base「官网活动信息收集表单」`S2hGbKT9VazCxys6sWkcfSocnIg`：表「活动素材」`tblyVcVt2Sz0IPZD`（所属活动 / 现场照片 / 视频号链接 / 文案 / 家长反馈截图 / 孩子作品截图 / 备注 / 整理状态 / 提交时间 / 提交人）；表单「交活动素材」`vew4GIJIcq`，7 题、仅「哪一场活动」必填，分享 = anyone + require_login，链接 https://fcnulw7a3y1f.feishu.cn/share/base/shrcnI1xph3hRo5tb4U0T5ESfnb ；表「活动」`tblpOla1ylzCMDwZ` 重建 11-22 / 11-28 / 11-29 三行（11-22 带封面）。
+- 种子：活动素材 3 行（11-28：9 张照片 + 文案 + 视频号；11-29：视频号；11-22：封面 + 视频号），整理状态「待整理」。
+
+**未验证**：同事用自己账号打开表单并上传附件；表单在手机飞书的显示；新 Base 的 `build-recap-from-base.mjs` 坐标未改（仍指旧 Base）。
+
+**文档**：`EVENT-WORKFLOW.md`（工作模式 + 飞书资产表）、`接手说明` 第 0 节、`FEISHU.md` 顶部过时提示、`研究记录/…/06_后台分场次整理.md`、`作品收集/README.md`。
+
+## 2026-11-30 晚 接手：活动页 v2 架构（推文 + 作品墙 + 相册），只写文档未改代码
+
+老板新需求：活动点进去要「完整」——每个孩子的作品截图、点开能直接玩、现场照片、推文文字。用户问是否必须做后端、是否需要腾讯云服务器。
+
+**结论**：不做后端。作品 = 孩子交的 HTML/ZIP（官网直接托管到 `works/<slug>/<作品id>/`）或外部链接；推文 = 活动表「活动正文」文字 + 公众号链接；全部是静态文件。后端只在登录 / 付费 / 评论 / 审核流出现时才需要。腾讯云只有 DNSPod 解析记录，仓库里没有任何服务器；静态站不需要服务器，「服务器」≠「后端」。
+
+**核对素材**（`lark-cli --as user` 读作品表 `tblwLLMIkgGVutx0`，16 条）：11-22 作品 0 条；11-28 9 条中 5 条可展示，另 2 条作者写「不想展示」「我不想展示!!!」、1 条「不想上传」、1 条测试、1 条壳文件；11-29 7 条中 6 条可用（1 条空记录）。活动表三场均已发布；11-22 仅封面，11-29 无照片。
+
+**产出**：`docs/EVENT-WORKFLOW.md` 重写为 v2 设计（两张表 → `build-events.mjs` → 每场一个 `data/events/<slug>.json` + 照片 + 解压作品；版式、JSON 结构、作品托管安全规则、隐私红线、作品表要补的 4 个隐藏字段、自动化路线、开工前需用户提供的素材清单）；`docs/接手说明-活动素材流.md` 加第 0 节与待办 0；`docs/ARCHITECTURE.md` 加 v2 段。
+
+**未做 / 未验证**：未改 `event.js`、未建飞书字段、未发布；作品表所在租户未确认（影响以后 CI 一个应用读两张表）；三场页面等用户给照片和推文文字后开工。
+
+**下一步**：作品表补「作品链接 / 作品截图 / 官网展示 / 展示昵称」并从表单隐藏 → 写 `build-events.mjs` → `event.js` 加作品墙与推文区 → 三场验收 → 用户定线上策略后发布。
+
+## 2026-11-28 晚 发布：活动改成 11 月 28–29 日两场
+
+用户要「明天来的孩子也能领资料、交作品、填问卷」，所以活动从单日改成两场。改 `site/public/site.js` 的 `CAMP_DAY`（标题「11 月 28–29 日 · 青少年 AI 线下一日营（两场）」、`end` 推到 11-30、summary 加「两天各一场，任选一天来」），`event.html` 的 meta / h1 / summary 与问卷段加「两场都可以填，填过一次就不用再填」，`event.js` 的 `document.title` 同步。
+
+发布分支 `main` 为 `577eaad`，Pages 构建 `built`。线上已验证 `https://youngmakers.com.cn/event.html?slug=camp-2026-11-28&v=577eaad` 含「11 月 28 日 — 29 日 · 两场」「（两场）」「两场都可以填」，`site.js?v=31790d187fb2` 的卡片标题为「11 月 28–29 日 · 青少年 AI 线下一日营（两场）」，首页 200。
+
+**发布时剔掉的部分**：工作区里未定稿的首屏粒子品牌标（`hero-object` 的 `data-src`、`<div id="hero-object">`、`assets/brand-wave-512.png`、`components/hero-object/` 整包）没有随这次发布上线，线上首页中间仍是空的；`site.css` 里那段 `.hero-object{display:none}` 无害，已随包发出。`course-community.html` / `course-growth.html` 仍排除。下次要发品牌标时，记得把这三处一起放回去。
+
+问卷文案同步成 28 题（18 情境 + 6 任务），与飞书表单一致。
+
+## 2026-11-28 首屏中间加品牌标（粒子 / 玻璃，未发布）
+
+用户反馈：首页中间（左文案、右作品堆之间）是空的，想把 logo 放大一点做成 LeiBox「玻璃物体」或粒子效果放中间。本地已做完，**未提交、未发布**，线上无变化。
+
+**做法**：LeiBox 目录里的「玻璃物体」「粒子物体」是上游 [Canvas UI](https://canvasui.dev/docs/components/glass-object) 的引用（MIT + Commons Clause，不可再分发，按文档 copy source）。从文档页提取 Vanilla 版源码放到 `site/components/hero-object/`（`ParticleObjectVanilla.ts`、`GlassObjectVanilla.ts`，只改了玻璃的 `RASTER_SIZE` 256→512），加薄封装 `index.ts`（`window.HeroObject.mount`），用 esbuild 连 three.js 0.187 打成 IIFE：`site/public/components/hero-object/bundle.js`（729 KB，gzip 前体积；重建命令 `node site/build-hero-object.mjs <node_modules>`，three 与 esbuild 不在仓库里）。素材 `assets/brand-wave-512.png` 由品牌矢量 SVG 导出。
+
+**接入**：`index.html` 在 `.hero-sticky` 内加 `#hero-object`；`site.js` 新增 `initHeroObject()`：仅 ≥961px，`load` 后 `requestIdleCallback` 懒加载，默认粒子，`?hero=glass` 切玻璃；`site.css` 的 `.hero-object` 绝对定位居中（`top:37%`，宽 `clamp(260px,26vw,380px)`），用 `translate` 居中以兼容 GSAP 滚动淡出（改为 `fromTo` 固定起点，否则挂载前的 opacity 0 会被 GSAP 当起始值导致永远不显示——这次踩到了）。`build-static.mjs` 白名单加了 bundle 与 PNG；`build-demo.mjs` 把 bundle 内联为 `#offline-hero-object`。
+
+**验证**：`node --check`、`npm run build:static`、`node site/build-demo.mjs` 通过。Aha 浏览器 1280 实看：粒子版与玻璃版都出图（`data-state=ready`），滚动 480px 时品牌标与 `.hero-grid` 同步淡到 opacity 0.18；1440（iframe 等比包裹）两版居中不压文案和作品堆；390 / 768 下不挂载、无横向溢出；离线单文件 `site-demo.html` 也能挂载。**未验证**：真机与微信内置浏览器、低端机帧率、`prefers-reduced-motion` 实机表现、headless Chrome 截图（虚拟时间下 idle 回调不跑，截不到）。另一个已知点：three 的 DRACOLoader 在模块顶层用 `import.meta.url`，IIFE 里要用 esbuild `define` 给一个脚本地址，否则加载即抛 Invalid URL。
+
+**待用户定**：默认用粒子还是玻璃（当前默认粒子）；要发布的话按 README 流程走。
+
 ## 2026-11-27 长期课接入官网（AI少年创想家养成计划）
 
 用户给定：长期课名称暂定「AI少年创想家养成计划」，形态「线上为主 + 线下活动」，价格只写半年卡/年卡、不写金额；要求把全年 12 大类大纲先归档进项目、并替换官网原来的「敬请期待」。
@@ -277,3 +437,42 @@ GitHub Pages 设置中已绑定 youngmakers.com.cn。腾讯云 DNSPod 为该域�
 讲师页遮罩返工。使用人物分割与原照边缘细化替换三张手描遮罩。女讲师白衣靠近白底，重新保留右袖，左侧沿用局部背带修补。检查三张合成图并为预览资源更新版本参数。
 
 讲师预览再次返工。按用户指出的光影质感，用最新三张原照作人物参考制作棚拍合成稿，统一轮廓光、背景光弧与底部收暗。三张裁切图作为 studio WebP 放入本机 `concepts/teachers/`，旧遮罩资产仍可回退。新稿存在生成式修饰，人物相似度由用户确认。正式站未发布。
+
+## 2026-11-27 发布 11 月 28 日青少年 AI 线下一日营
+
+- 首页「近期活动」新增一日营卡片，沿用 11 月 22 日封面。卡片以北京时间在 11 月 29 日零点转入往期，活动详情地址继续可用。现场活动保存在内置记录中，飞书活动表的同步不会覆盖它。
+- 活动页 https://youngmakers.com.cn/event.html?slug=camp-2026-11-28 接入课程资料和独立作品表单。两个复制按钮分别提供提示词和正式活动页链接。提示词让智能体检查、整理 HTML 或打包 ZIP，由学员本人选择文件并提交。
+- 飞书问卷对访客开放填写，结果保存在飞书。三项必填为学员编号或课堂昵称、作品名、作品文件，不收手机号。老师从飞书云文档的「问卷 → 收集结果」查看作品。延续此流程时，可为每期活动创建独立问卷，只将问卷填写链接放在官网。
+- 无痕 Chrome 已打开课程资料并成功提交测试 HTML。登录飞书后的收集结果显示访客「验收测试」记录。测试记录保留作验收标记。正式域名实际验证近期活动筛选、详情页两个飞书入口及两个复制按钮。手机与微信内浏览器未验证。
+- 静态、离线、Worker 构建和差异检查通过。Worker 构建补充了现有活动 JSON 的 MIME 类型。正式 Pages 分支 main 为 3ae7e0c，发布运行 https://github.com/swording-k/shaonian-makers-site/actions/runs/46000880643 。
+
+- 本地源码和交接已更新。远端 source 尚未同步，终端的 GitHub 请求无法解析域名，GitHub 连接器写入返回 403，Chrome 在同步时切回用户操作。下次从 source 发版时，先把本次本地源码变更合入，然后重新构建，避免覆盖已上线活动。
+
+
+## 2026-11-27 调整学员姓名与作品提交流程
+
+- 在原飞书问卷就地把第一题改为「学员姓名」。名称与附件继续必填。刷新填写链接后，已验证三项题目。
+- 官网简化 WorkBuddy 提示词。WorkBuddy 负责准备 HTML、ZIP 或其他成品并告诉学员保存位置，学员自行打开原飞书表单填写和上传。
+- 飞书「收集结果」后台与填写链接分别使用独立地址。检查后台分享时，已设置为「互联网获得链接的人可阅读」，未修改权限。无痕浏览器实测能进入结果视图。
+- 正式 main 提交为 1384a21。公网已确认姓名文案和新提示词，且实测复制成功。远端 source 尚未同步，本地已留源码和交接。
+
+
+## 2026-11-27 调整 WorkBuddy 成品存放位置
+
+- 活动页说明飞书问卷无需登录。提示词要求 WorkBuddy 保留原件，把以作品命名的成品优先放到桌面，无法写入时放到「下载」，并给出可直接照着选文件的路径示例。学员仍在浏览器完成提交，无需配置飞书 CLI。
+- 静态构建和差异检查通过。正式 main 提交 ff487fb，远端 source 尚未同步。
+- 公网活动页已确认免登录、桌面和「下载」文案，复制提示词实测成功。WorkBuddy 在学员设备上的文件写入权限尚未实测。
+
+
+## 2026-11-28 发布创作角色探索问卷
+
+- 用户确认后发布 12 题飞书问卷。公开填写链接为 https://fcnulw7a3y1f.feishu.cn/share/base/form/shrcn3jVVyLnRahwgIcHj7NZ2rf ，答卷后台的文档链接设为组织内可读。
+- 11 月 28 日一日营页面在课程资料前增加问卷入口，正式 main 提交 03fc324。使用远端 main 最新活动页作为发布基础，并同步修改本地源码。远端 source 尚未包含该入口。
+- 静态构建与 git diff --check 通过。无痕 Chrome 已核对官网入口顺序、实际目标地址和飞书未登录页面。未提交测试答卷。
+
+## 2026-11-28 问卷改为 18 题「创作天赋问卷」（就地修改）
+
+- 用户授权后，在原飞书表单（vewoiUIlNk）就地改题，公开填写链接不变：https://fcnulw7a3y1f.feishu.cn/share/base/form/shrcn3jVVyLnRahwgIcHj7NZ2rf 。旧 12 题移出表单但保留字段和 2 条已有答卷；新增年级、01–18 情境题（每题含「不太确定」）、19 兴趣多选、20 开放题。
+- 本地 `site/public/event.html` 问卷入口文案改为「10 分钟答 18 道情境题」，标题改为「创作天赋问卷」。**未构建、未提交、未部署**，线上页面文案仍是旧版，待发布时一并带上。
+- 题目、判读规则和报告生成器在 `../研究记录/01_一日营_2026-11/天赋报告_v4/`。
+- 追加修改：年级由单选改为自定义文本（覆盖小学到高中）；新增「任务1–6」6 道有答案的任务题，用于区分「会不会」与「想不想做」；表单现共 28 题。

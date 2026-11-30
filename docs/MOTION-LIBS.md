@@ -12,6 +12,7 @@
 | SVG 与 CSS sticky | 第二屏浅蓝波浪接缝，短屏按自然滚动展示 | 接缝为项目自绘，参考 Codrops 的滚动覆盖方式。[Seam Transitions](https://tympanus.net/Demos/SeamTransitions/) |
 | LeiBox CardSwap | 首屏右侧作品堆的点击、拖动、键盘切换 | `site/components-src/card-swap/`、`site/public/components/card-swap/`。[LeiBox](https://leibox.pantoria.cn/components) |
 | LeiBox AsciiSharks | 首屏全幅字符海洋和想法输入框，发送后打开企微二维码 | `site/components/ascii-sharks/`。上游 MIT，保留源码声明。[Ascii Sharks](https://github.com/stackedlol/ascii-sharks) |
+| Canvas UI Particle Object / Glass Object（three.js） | 首屏中间的品牌波浪标：默认粒子（指针扫过散开再回弹），`?hero=glass` 切玻璃；仅 ≥961px，load 后懒加载 | `site/components/hero-object/`、`site/public/components/hero-object/bundle.js`，经 [LeiBox](https://leibox.pantoria.cn/docs/components/glass-object) 目录找到。MIT + Commons Clause，见目录内 LICENSE.md。[Particle Object](https://canvasui.dev/docs/components/particle-object) / [Glass Object](https://canvasui.dev/docs/components/glass-object) |
 | LeiBox Deep Agent composer 与 reasoning effort slider | 「提出真问题」和「指挥智能体」交互演示，滚动接近时加载 | `site/components/deep-agent/original-standalone.html` 和生成的 `bundle.js`。上游内嵌 React 等依赖，官网主体为原生 HTML/CSS/JS，保留包内声明 |
 | HTML 锚点、dialog 和普通链接 | 章节导航、详情路径、企微与视频号二维码弹窗、外链 | `index.html`、`event.html`、`site.js`；页面间当前走原生链接 |
 

@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语初一 · 学习工作台</title>
+<style>
+/* ============ TOKENS · 高级简约 (Editorial Minimal) ============ */
+:root{
+  --bg:#FFFFFF; --surface:#FFFFFF;
+  --line:#111111; --line-2:#E5E5E2;
+  --ink:#111111; --ink-2:#4A4A4A; --ink-3:#8A8A8A;
+  --accent:#9B2C2C; --accent-soft:#F7ECEC;
+  --ok:#1F6B3A; --ok-soft:#EDF5EF;
+  --bad:#9B2C2C; --bad-soft:#F7ECEC;
+  --r-card:2px; --r-btn:0;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",Georgia,"SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.8}
+h1,h2,h3,.serif{font-family:var(--serif);font-weight:600}
+button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit;text-decoration:none}
+svg.ic{width:16px;height:16px;flex:none;vertical-align:-3px}
+
+/* ============ 布局 ============ */
+.app{display:flex;min-height:100vh}
+.side{width:240px;flex:none;border-right:1px solid var(--line);padding:28px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:0 24px 24px;border-bottom:1px solid var(--line)}
+.brand .t{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.04em}
+.brand .s{font-size:11px;color:var(--ink-3);letter-spacing:.14em;margin-top:2px}
+.nav{flex:1;padding:12px 0}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 24px;font-size:14px;color:var(--ink-2);border-left:2px solid transparent}
+.nav a:hover{color:var(--ink);background:#FAFAF8}
+.nav a.on{color:var(--ink);border-left-color:var(--accent);font-weight:600;background:#FAFAF8}
+.side .foot{padding:16px 24px;border-top:1px solid var(--line-2);font-size:11px;color:var(--ink-3)}
+.main{flex:1;min-width:0;padding:36px 48px 80px;max-width:880px}
+.page-h{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:24px}
+.page-h h1{font-size:21px}
+.page-h .sub{font-size:12px;color:var(--ink-3)}
+
+/* ≤900px 侧栏收成底部图标栏 */
+.tabbar{display:none}
+@media (max-width:900px){
+  .app{display:block}
+  .side{display:none}
+  .main{padding:24px 20px 96px}
+  .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);z-index:50}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:10px;color:var(--ink-3)}
+  .tabbar a.on{color:var(--accent)}
+}
+
+/* ============ 组件 ============ */
+.card{border:1px solid var(--line);border-radius:var(--r-card);padding:22px 24px;background:var(--surface);margin-bottom:16px}
+.card.click{cursor:pointer;transition:background .12s}
+.card.click:hover{background:#FAFAF8}
+.card .ttl{font-size:16px;font-weight:600}
+.card .meta{font-size:12px;color:var(--ink-3);margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:var(--r-btn);padding:8px 18px;font-size:14px;background:var(--surface);transition:background .12s}
+.btn:hover{background:#FAFAF8}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#2B2B2B}
+.btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.ghost{border:none;padding:8px 10px;color:var(--ink-2)}
+.btn.ghost:hover{color:var(--ink);background:#FAFAF8}
+.btn.sm{padding:4px 12px;font-size:12px}
+.kp-card{border:1px solid var(--line-2);border-left:3px solid var(--accent);padding:14px 18px;margin-bottom:12px;background:var(--surface)}
+.kp-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.kp-t{font-family:var(--serif);font-size:16px;font-weight:600}
+.kp-unit{font-size:12px;color:var(--ink-3)}
+.kp-ex{border-left:2px solid var(--line-2);padding:8px 12px;margin:10px 0;font-size:13px;color:var(--ink-2);background:#FAFAF8;line-height:1.8}
+.kp-acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border:1px solid var(--line-2);color:var(--ink-2);margin-right:6px}
+.tag.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.tag.bad{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.tag.acc{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+button.tag{cursor:pointer}
+
+/* ============ 收集本 ============ */
+.cbook{border:1px solid var(--line);margin-bottom:18px;background:var(--surface);border-top:3px solid var(--uc,#111)}
+.cbook-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line-2)}
+.cbook-head .t{font-family:var(--serif);font-size:16px;font-weight:600}
+.cbook-head .m{font-size:12px;color:var(--ink-3)}
+.seal{width:46px;height:46px;flex:none;border:2px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--accent);font-family:var(--serif);font-size:14px;font-weight:600;transform:rotate(-8deg);background:var(--accent-soft)}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px;padding:16px 18px}
+.wcard{border:1px dashed var(--line-2);padding:12px 8px;text-align:center;color:var(--ink-3);background:none;transition:opacity .15s}
+.wcard .w{font-family:var(--serif);font-size:16px}
+.wcard .s{font-size:11px;margin-top:2px}
+.wart{width:26px;height:26px;display:block;margin:0 auto 6px;color:var(--uc,#111);transition:color .15s,opacity .15s}
+.wcard:not(.lit) .wart{color:var(--ink-3);opacity:.25}
+.wcard.gold .wart{color:var(--accent)}
+.dimmed .wcard.lit .wart{filter:grayscale(1)}
+.wcard.lit{border:1px solid var(--line);border-left:3px solid var(--uc,#111);color:var(--ink);background:#FAFAF8}
+.wcard.gold{border-left-color:var(--accent);background:var(--accent-soft)}
+.wcard.gold .w{color:var(--accent)}
+.dimmed .wcard.lit{filter:grayscale(1);opacity:.3}
+.dimmed .cbook{opacity:.6}
+.dimmed .seal{filter:grayscale(1);opacity:.3}
+.hr{border:none;border-top:1px solid var(--line-2);margin:18px 0}
+.kpi{display:flex;gap:0;border:1px solid var(--line);margin-bottom:20px}
+.kpi>div{flex:1;padding:16px 20px;border-right:1px solid var(--line-2)}
+.kpi>div:last-child{border-right:none}
+.kpi .n{font-family:var(--serif);font-size:34px;line-height:1.2}
+.kpi .l{font-size:11px;color:var(--ink-3);letter-spacing:.08em}
+.opt{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--line-2);padding:12px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .1s,background .1s;width:100%;text-align:left;font-size:14px}
+.opt:hover{border-color:var(--ink)}
+.opt .key{font-family:var(--serif);border:1px solid var(--line-2);width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px}
+.opt.sel{border-color:var(--ink);background:#FAFAF8}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.right .key,.opt.wrong .key{border-color:inherit;color:inherit}
+.explain{border-left:2px solid var(--line);padding:8px 14px;margin:12px 0;font-size:13px;color:var(--ink-2);background:#FAFAF8}
+.dash{display:flex;align-items:flex-start;gap:10px;padding:14px 0;border-bottom:1px solid var(--line-2)}
+.dash:last-child{border-bottom:none}
+.dash .ck{width:20px;height:20px;flex:none;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:3px}
+.dash .ck.done{background:var(--ink);border-color:var(--ink);color:#fff}
+.dash .ck.auto{background:var(--accent);border-color:var(--accent);color:#fff}
+.dash .t{font-size:14px;font-weight:600}
+.dash .m{font-size:12px;color:var(--ink-3)}
+.streak-badge{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:15px}
+.flame{color:var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-2)}
+.row:last-child{border-bottom:none}
+.row .t{font-weight:600;font-size:14px}
+.row .m{font-size:12px;color:var(--ink-3)}
+.empty{border:1px dashed var(--line-2);padding:36px 24px;text-align:center;color:var(--ink-3);font-size:13px;margin-bottom:16px}
+.empty .big{font-family:var(--serif);font-size:16px;color:var(--ink-2);margin-bottom:4px}
+.banner{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);padding:10px 16px;font-size:13px;margin-bottom:16px}
+.banner.info{border-color:var(--line);background:#FAFAF8;color:var(--ink-2)}
+.anscard{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.anscard button{width:34px;height:34px;border:1px solid var(--line-2);font-size:13px;font-family:var(--serif)}
+.anscard button.cur{border-color:var(--ink);background:var(--ink);color:#fff}
+.anscard button.ok{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.anscard button.bad{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.anscard button.sel{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.anscard button:disabled{opacity:.45}
+.progress{height:2px;background:var(--line-2);margin-bottom:24px;position:relative}
+.progress i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);transition:width .2s}
+.flip{border:1px solid var(--line);min-height:180px;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;margin-bottom:16px}
+.flip .w{font-family:var(--serif);font-size:30px;font-weight:600}
+.flip .p{font-size:13px;color:var(--ink-3);margin-top:6px}
+.flip .cn{font-size:16px;margin-top:8px}
+.flip .eg{font-size:13px;color:var(--ink-2);font-style:italic;margin-top:12px;max-width:420px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:320px}
+.cal span{aspect-ratio:1;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--ink-3)}
+.cal span.hit{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cal span.today{border-color:var(--accent);color:var(--accent)}
+.bar{height:8px;background:var(--line-2);position:relative;max-width:420px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+textarea,input[type=text]{width:100%;border:1px solid var(--line-2);padding:10px 12px;font-family:var(--sans);font-size:13px;line-height:1.7;border-radius:var(--r-card)}
+textarea:focus,input[type=text]:focus{border-color:var(--ink);outline:none}
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 20px;font-size:13px;z-index:99;opacity:0;transition:opacity .15s;pointer-events:none}
+.toast.show{opacity:1}
+.modal-mask{position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border:1px solid var(--line);max-width:480px;width:100%;padding:26px}
+.modal h3{font-size:17px;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--ink-2);margin-bottom:16px}
+.modal .acts{display:flex;justify-content:flex-end;gap:10px}
+.wdlg{background:var(--surface);border:1px solid var(--line);max-width:560px;width:100%;max-height:86vh;overflow:auto}
+.wdlg-h{display:flex;align-items:flex-start;gap:14px;padding:18px 24px;border-bottom:1px solid var(--line-2)}
+.wdlg-h .wart{width:48px;height:48px;flex:none}
+.wdlg-h .big-w{font-family:var(--serif)}
+.wdlg-b{padding:18px 24px}
+.wdlg-sec{margin-bottom:16px}
+.wdlg-sec h4{font-size:12px;color:var(--ink-3);letter-spacing:.08em;margin-bottom:6px;font-weight:400}
+.chip{display:inline-block;border:1px solid var(--line-2);padding:2px 10px;margin:0 6px 6px 0;font-size:13px;background:#FAFAF8}
+.wdlg-f{display:flex;gap:10px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--line-2)}
+.loading{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:13px;padding:40px 0;justify-content:center}
+.spin{width:14px;height:14px;border:2px solid var(--line-2);border-top-color:var(--ink);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.kbd-hint{font-size:11px;color:var(--ink-3);margin-top:10px}
+.kbd-hint kbd{border:1px solid var(--line-2);padding:0 5px;font-family:var(--serif);font-size:11px;margin:0 2px}
+@media (max-width:900px){.main{max-width:none}.kpi{flex-wrap:wrap}.kpi>div{min-width:45%}}
+</style>
+</head>
+<body>
+
+<!-- ================= 图标 SVG（全站统一，不用 emoji） ================= -->
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2 7.5 8 2l6 5.5V14H9.8v-4H6.2v4H2z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M2.5 2.5h9a2 2 0 0 1 2 2v9h-9a2 2 0 0 1-2-2v-9zM4.5 2.5v11" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 16 16"><rect x="2" y="4" width="9" height="10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 2h8v9" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 16 16"><path d="M2.5 13.5V2.5M2.5 13.5h11M5.5 10v-3M8.5 10V5M11.5 10V7" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-set" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.5 14V2m0 0h9L9.5 5l3 3h-9" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 2v8m0 0 3-3m-3 3L5 7M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.8 9.5h5.4l.8-9.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3 13h10M10.5 2.5l3 3L6 13H3v-3z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 16 16"><path d="M8 1.5c1 2.5 4.5 4 4.5 8A4.5 4.5 0 0 1 8 14a4.5 4.5 0 0 1-4.5-4.5C3.5 6 5 4.5 6 3c.4 1 .8 1.6 1.6 2C7.8 3.6 8 2.4 8 1.5z" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+  <symbol id="i-collect" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 6h6M5 9h4" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <!-- 单词含义图标（收集卡美术） -->
+  <symbol id="w-student" viewBox="0 0 24 24"><path d="M3 10l9-4 9 4-9 4-9-4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 12.5V17c0 1.6 2.2 2.6 5 2.6s5-1 5-2.6v-4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M21 10v5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-brother" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-sister" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 20l2.5-7h5L17 20z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-teacher" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 8.5h7M7 11.5h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 16v4M8 20h8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-friend" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="15.5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 19c0-3.3 2.2-5 5-5 1.4 0 2.6.4 3.5 1.1.9-.7 2.1-1.1 3.5-1.1 2.8 0 5 1.7 5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-classroom" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 7h6M7 9.5h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 16.5h7v3.5M13 16.5h7v3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-usually" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.2M19.5 12a7.5 7.5 0 0 1-13 5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M17.5 3.5V7H14M6.5 20.5V17H10" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-together" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-homework" viewBox="0 0 24 24"><path d="M5 3.5h9l5 5V20.5H5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 3.5v5h5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 12h7M8.5 15h5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-evening" viewBox="0 0 24 24"><path d="M19 14.5A8.5 8.5 0 0 1 9.5 5 8.5 8.5 0 1 0 19 14.5z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M17 5.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="w-weekend" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="15" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="w-breakfast" viewBox="0 0 24 24"><path d="M4.5 9h11v6a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15.5 10.5h2a2.5 2.5 0 0 1 0 5h-2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5.5V4M11.5 5.5V4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-library" viewBox="0 0 24 24"><rect x="4" y="5" width="4" height="15" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="4" width="4" height="16" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 5l3.8.7-2.5 14.2-3.8-.7z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-children" viewBox="0 0 24 24"><circle cx="10" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 20c0-3.5 2.2-5.5 5-5.5s5 2 5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="18.5" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M18.5 8v4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-hour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 7.5V12l3 1.8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-piano" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 6v7M12 6v7M16.5 6v7M3 13h18" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-city" viewBox="0 0 24 24"><path d="M3.5 20.5h17" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 20.5V9h5v11.5M14.5 20.5V4.5h5v16" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 12h1M7.5 15h1M16.5 8h1M16.5 12h1M16.5 15h1" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-knife" viewBox="0 0 24 24"><path d="M20.5 3.5c-4.5.8-9.5 4-12.5 7.5l-2 2.5 3 3 2.5-2c3.5-3 6.8-7.5 9-11z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 14.5L4 18" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-favourite" viewBox="0 0 24 24"><path d="M12 20.5S4 15 4 9.5C4 6.5 6.2 4.5 8.6 4.5c1.4 0 2.7.7 3.4 1.8.7-1.1 2-1.8 3.4-1.8 2.4 0 4.6 2 4.6 5 0 5.5-8 11-8 11z" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-because" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.6" fill="currentColor" stroke="none"/><circle cx="17" cy="9" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="w-subject" viewBox="0 0 24 24"><path d="M12 6.5C10 4.8 7.5 4.2 4 4.5v14c3.5-.3 6 .3 8 2 2-1.7 4.5-2.3 8-2v-14c-3.5-.3-6 .3-8 2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 6.5v14" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-science" viewBox="0 0 24 24"><path d="M10 3.5h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v6L5 18.5A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.5L13.5 9.5v-6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 15.5h9" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-basketball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 12h17M12 3.5v17M6 6c3.5 3.5 3.5 8.5 0 12M18 6c-3.5 3.5-3.5 8.5 0 12" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="w-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="18.5" cy="16.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 16.5L9.5 9h5.5M9.5 9l4.5 7.5M15 6.5h2l1.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="t">英语 · 初一</div>
+      <div class="s">学习工作台</div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">基础 A 档 · 本地存储<br>每日 15 分钟</div>
+  </aside>
+
+  <main class="main" id="main" tabindex="-1"></main>
+
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="modal-root"></div>
+<div aria-live="polite" class="sr" id="live" style="position:absolute;left:-9999px"></div>
+
+<script>
+/* ============================================================
+   DATA 区 —— 所有题库、词表集中在此，换内容只改这里
+   ============================================================ */
+const DATA = {
+  grammar: [
+    {
+      id: 'g1', kind: 'grammar', title: 'be 动词与代词', diff: '易', tags: ['be动词', '代词'], est: 5,
+      qs: [
+        { stem: 'I ___ a student.', opts: ['am', 'is', 'are', 'be'], ans: 0,
+          why: '主语 I 后面的 be 动词固定用 am。口诀：我用 am，你用 are，is 跟着他她它。' },
+        { stem: '___ your parents at home?', opts: ['Is', 'Am', 'Are', 'Be'], ans: 2,
+          why: 'your parents（你的父母）是复数，be 动词要用 are。' },
+        { stem: 'This is my brother. ___ name is Jack.', opts: ['His', 'Her', 'He', 'Him'], ans: 0,
+          why: '题干说"我哥哥/弟弟"，brother 表明是男性，"他的名字"用形容词性物主代词 His，后面必须接名词 name。' },
+        { stem: 'My sister has a red bag. This bag is ___.', opts: ['her', 'hers', 'she', 'her\'s'], ans: 1,
+          why: '题干说明包是姐姐/妹妹的（my sister，女性），"她的（包）"后面没有名词，要用名词性物主代词 hers。注意 hers 本身就带 s，不要再加 \'s。' },
+        { stem: 'Let ___ help you.', opts: ['I', 'me', 'my', 'mine'], ans: 1,
+          why: '动词 let 后面的人称代词要用宾格 me。"让我帮你"。' }
+      ],
+      // pts：每题对应的考点；ptEx：考点讲解；boost：举一反三题库（同考点新题）
+      pts: ['be动词与主语搭配', 'be动词与主语搭配', '形容词性物主代词', '名词性物主代词', '宾格'],
+      ptEx: {
+        'be动词与主语搭配': 'be 动词有三个形式：am / is / are，选哪个只看主语。I 用 am；you、we、they 和复数名词（parents、books）用 are；he/she/it 和第三人称单数名词（Tom、my father）用 is。',
+        '形容词性物主代词': '表示"某人的"，后面必须跟名词：my / your / his / her / its / our / their。例如 his name（他的名字）、her bike（她的自行车）。',
+        '名词性物主代词': '后面不跟名词、单独使用，相当于"形容词性物主代词 + 名词"：mine = my + 东西，hers = her + 东西。注意 hers、its、his 本身已带 s，不要再加 \'s。',
+        '宾格': '动词或介词后面的人称代词要用宾格：me / you / him / her / it / us / them。例如 let me（让我）、teach us（教我们）。'
+      },
+      boost: [
+        { stem: 'They ___ in the classroom.', opts: ['is', 'am', 'are', 'be'], ans: 2, point: 'be动词与主语搭配',
+          why: 'they 是复数，be 动词用 are。' },
+        { stem: 'This is Mary. ___ bike is red.', opts: ['His', 'Her', 'She', 'He'], ans: 1, point: '形容词性物主代词',
+          why: 'Mary 是女生，"她的自行车"用 Her，后面接名词 bike。' },
+        { stem: 'That ruler is not yours. It is ___.', opts: ['my', 'me', 'mine', 'I'], ans: 2, point: '名词性物主代词',
+          why: '"我的（尺子）"后面没有名词，要用名词性物主代词 mine。' },
+        { stem: 'Miss Gao teaches ___ English.', opts: ['we', 'us', 'our', 'ours'], ans: 1, point: '宾格',
+          why: '动词 teaches 后面用宾格 us，"教我们英语"。' }
+      ]
+    },
+    {
+      id: 'g2', kind: 'grammar', title: '一般现在时', diff: '易', tags: ['时态', '三单'], est: 5,
+      qs: [
+        { stem: 'Tom ___ his homework every day.', opts: ['do', 'does', 'dos', 'doing'], ans: 1,
+          why: 'Tom 是第三人称单数，every day 提示一般现在时，do 变 does。' },
+        { stem: '___ you like English?', opts: ['Do', 'Does', 'Is', 'Are'], ans: 0,
+          why: '主语 you 是第二人称，一般现在时的疑问句借助动词 Do 开头。' },
+        { stem: 'She ___ to school by bus.', opts: ['go', 'goes', 'gos', 'going'], ans: 1,
+          why: '主语 she 是第三人称单数，go 以 o 结尾，要加 es 变成 goes。' },
+        { stem: 'We ___ have lessons on Sunday.', opts: ["don't", "doesn't", "aren't", "isn't"], ans: 0,
+          why: '主语 we 是复数，实义动词 have 的否定要借助 don\'t。doesn\'t 只用于第三人称单数。' },
+        { stem: 'My father often ___ TV in the evening.', opts: ['watch', 'watchs', 'watches', 'watching'], ans: 2,
+          why: '主语 my father 是第三人称单数；watch 以 ch 结尾，加 es 变 watches。注意不是 watchs。' }
+      ],
+      pts: ['三单变化', '助动词 do/does', '三单变化', "否定式 don't/doesn't", '三单变化'],
+      ptEx: {
+        '三单变化': '一般现在时中，主语是第三人称单数（he/she/it、人名、my father 等）时，动词要变化：一般加 s；以 s / x / ch / sh / o 结尾加 es（goes、watches）；"辅音字母+y"变 y 为 i 加 es（studies）。',
+        '助动词 do/does': '一般现在时的疑问句要借助动词开头：主语三单用 Does，其余用 Do。注意用了 Does 之后，后面的动词要用原形（Does he like…，不是 Does he likes…）。',
+        "否定式 don't/doesn't": '实义动词的否定：主语三单用 doesn\'t + 动词原形，其余用 don\'t + 动词原形。aren\'t / isn\'t 是 be 动词的否定，不能用来否定 like、have 这类实义动词。'
+      },
+      boost: [
+        { stem: 'He ___ football after school.', opts: ['play', 'plays', 'playes', 'playing'], ans: 1, point: '三单变化',
+          why: 'he 是第三人称单数，play 直接加 s 变 plays，不是 playes。' },
+        { stem: 'My mother ___ shopping on Sundays.', opts: ['go', 'gos', 'goes', 'going'], ans: 2, point: '三单变化',
+          why: '三单主语，go 以 o 结尾要加 es 变 goes。' },
+        { stem: '___ your father read newspapers?', opts: ['Do', 'Does', 'Is', 'Are'], ans: 1, point: '助动词 do/does',
+          why: 'your father 是三单，疑问句用 Does；用了 Does 后动词 read 保持原形。' },
+        { stem: "Li Ming ___ like cold weather.", opts: ["don't", "doesn't", "isn't", "aren't"], ans: 1, point: "否定式 don't/doesn't",
+          why: 'Li Ming 是三单，实义动词 like 的否定用 doesn\'t + like。' }
+      ]
+    },
+    {
+      id: 'g3', kind: 'grammar', title: '名词复数与冠词', diff: '中', tags: ['名词', '冠词'], est: 5,
+      qs: [
+        { stem: 'There are three ___ on the desk.', opts: ['book', 'books', 'bookes', 'a book'], ans: 1,
+          why: 'three 后面接可数名词复数，book 直接加 s 变 books。' },
+        { stem: 'I have ___ uncle in Beijing.', opts: ['a', 'an', 'the', '不填'], ans: 1,
+          why: 'uncle 的读音以元音音素 /ʌ/ 开头，不定冠词要用 an 而不是 a。' },
+        { stem: 'Look! The ___ are playing on the grass.', opts: ['child', 'childs', 'children', 'childrens'], ans: 2,
+          why: 'child 的复数是不规则变化 children，不能加 s。' },
+        { stem: 'We have two ___ in our school.', opts: ['librarys', 'libraries', 'libraryes', 'library'], ans: 1,
+          why: 'library 以"辅音字母 + y"结尾，变 y 为 i 再加 es：libraries。' },
+        { stem: '___ sun rises in the east.', opts: ['A', 'An', 'The', '不填'], ans: 2,
+          why: '太阳是世界上独一无二的事物，前面要用定冠词 The。' }
+      ],
+      pts: ['可数名词复数', '不定冠词 a/an', '不规则复数', '辅音字母+y 变复数', '定冠词 the'],
+      ptEx: {
+        '可数名词复数': '可数名词变复数一般直接加 s。句中有数词（three、two）或 some / many 时，名词要用复数形式。',
+        '不定冠词 a/an': 'a 用在辅音音素开头的词前，an 用在元音音素开头的词前。看读音不看拼写：an hour（h 不发音）、a university（/juː/ 是辅音音素）。',
+        '不规则复数': '有些名词复数变化不规则，要单独记：child→children、man→men、woman→women、foot→feet、tooth→teeth、sheep→sheep（单复数同形）。以 f/fe 结尾的常变 f 为 v 加 es：knife→knives。',
+        '辅音字母+y 变复数': '以"辅音字母+y"结尾的名词变复数：变 y 为 i 加 es，如 library→libraries、city→cities、family→families。元音字母+y 直接加 s：boy→boys。',
+        '定冠词 the': '特指某（些）人或物、世界上独一无二的事物（the sun / the moon）、乐器前都用 the：play the piano。'
+      },
+      boost: [
+        { stem: 'I can see five ___ on the hill.', opts: ['sheeps', 'sheep', 'sheepes', 'a sheep'], ans: 1, point: '不规则复数',
+          why: 'sheep 单复数同形，五只羊仍然是 five sheep。' },
+        { stem: 'There are some ___ on the table.', opts: ['knife', 'knifes', 'knives', 'knive'], ans: 2, point: '不规则复数',
+          why: '以 fe 结尾的名词变复数把 f 变 v 加 es：knife→knives。' },
+        { stem: 'It takes me ___ hour to get to school.', opts: ['a', 'an', 'the', '不填'], ans: 1, point: '不定冠词 a/an',
+          why: 'hour 的 h 不发音，读音以元音音素 /aʊ/ 开头，用 an。' },
+        { stem: 'My sister plays ___ piano very well.', opts: ['a', 'an', 'the', '不填'], ans: 2, point: '定冠词 the',
+          why: '弹奏乐器前用定冠词 the：play the piano。' }
+      ]
+    }
+  ],
+  reading: [
+    {
+      id: 'r1', kind: 'reading', title: '阅读 · My School Day', diff: '易', tags: ['阅读', '校园生活'], est: 6,
+      passage: 'I am Lin Tao. I am a student at No. 5 Middle School. I get up at six thirty. I have breakfast at seven, and then I go to school by bike. We have four classes in the morning and two in the afternoon. My favourite subject is science, because it is fun. After school, I play basketball with my friends. I do my homework at seven in the evening, and I go to bed at nine.',
+      qs: [
+        { stem: 'What time does Lin Tao get up?', opts: ['At 6:00', 'At 6:30', 'At 7:00', 'At 7:30'], ans: 1,
+          why: '原文说 "I get up at six thirty"，six thirty 就是 6:30。' },
+        { stem: 'How does he go to school?', opts: ['By bus', 'By bike', 'On foot', 'By car'], ans: 1,
+          why: '原文 "I go to school by bike"，骑自行车去上学。' },
+        { stem: 'How many classes does he have in a day?', opts: ['Four', 'Five', 'Six', 'Seven'], ans: 2,
+          why: '上午四节 + 下午两节，一共六节："four classes in the morning and two in the afternoon"。' },
+        { stem: 'When does he do his homework?', opts: ['At six', 'At seven', 'At eight', 'At nine'], ans: 1,
+          why: '原文 "I do my homework at seven in the evening"，晚上七点做作业。nine 是睡觉时间，别混淆。' }
+      ],
+      pts: ['细节查找', '细节查找', '数字计算', '细节查找'],
+      ptEx: {
+        '细节查找': '做阅读细节题，先在原文里找题干的关键词（时间、交通方式、人物做的事），答案一般就在关键词附近的原句里，不要凭常识作答。看到 "at nine" 时要分清它对应的是哪件事（这里 nine 是睡觉时间）。',
+        '数字计算': '数字题不能直接选原文里出现的数字，要先看清问的是什么范围再做加法：four classes in the morning and two in the afternoon，问 a day 就是 4 + 2 = 6。'
+      },
+      boost: [
+        { stem: 'How many classes does Lin Tao have in the morning?', opts: ['Two', 'Three', 'Four', 'Five'], ans: 2, point: '细节查找',
+          why: '原文 "We have four classes in the morning"，上午四节。' },
+        { stem: "What is Lin Tao's favourite subject?", opts: ['English', 'Science', 'Maths', 'PE'], ans: 1, point: '细节查找',
+          why: '原文 "My favourite subject is science, because it is fun"。' },
+        { stem: 'What does he do after school?', opts: ['He plays basketball.', 'He watches TV.', 'He reads books.', 'He goes shopping.'], ans: 0, point: '细节查找',
+          why: '原文 "After school, I play basketball with my friends"。' },
+        { stem: 'How many classes does he have in the afternoon?', opts: ['Two', 'Three', 'Four', 'Six'], ans: 0, point: '数字计算',
+          why: '原文 "and two in the afternoon"，下午两节；注意区分上午的 four。' }
+      ]
+    }
+  ],
+  words: [
+    /* 每个词的 unit 字段 = 所属收集本（单元）；art = 含义图标（收集卡美术）。
+       forms=不同形式；coll=固定搭配；sim=相似单词（含辨析）；kp=关联知识点（对应所属单元 ptEx 的键）。
+       复习生词卡到「眼熟」或完成单元练习即可点亮收集卡，「已掌握」变金卡 */
+    // g1 收集本 · be 动词与代词
+    { id: 'w7', unit: 'g1', art: 'w-student', front: 'student', ipa: '/ˈstjuːdənt/', back: 'n. 学生', example: 'I am a student at No. 5 Middle School.', forms: ['复数 students'], coll: ['a middle school student（一名中学生）', 'be a good student（做个好学生）', 'student card（学生证）'], sim: ['pupil 小学生（多指小学生）', 'teacher 老师（相对身份）'], kp: 'be动词与主语搭配' },
+    { id: 'w8', unit: 'g1', art: 'w-brother', front: 'brother', ipa: '/ˈbrʌðə/', back: 'n. 兄；弟', example: 'This is my brother. His name is Jack.', forms: ['复数 brothers'], coll: ['my brother（我的兄弟）', 'big brother（哥哥）', 'brother and sister（兄妹）'], sim: ['sister 姐；妹（对应词）', 'cousin 堂/表兄弟姐妹'], kp: '形容词性物主代词' },
+    { id: 'w9', unit: 'g1', art: 'w-sister', front: 'sister', ipa: '/ˈsɪstə/', back: 'n. 姐；妹', example: 'My sister has a red bag.', forms: ['复数 sisters'], coll: ['my sister（我的姐妹）', 'little sister（妹妹）', 'sister and brother（姐弟）'], sim: ['brother 兄；弟（对应词）', 'cousin 堂/表兄弟姐妹'], kp: '名词性物主代词' },
+    { id: 'w10', unit: 'g1', art: 'w-teacher', front: 'teacher', ipa: '/ˈtiːtʃə/', back: 'n. 教师', example: 'Miss Gao is our English teacher.', forms: ['复数 teachers'], coll: ['an English teacher（一位英语老师）', 'a good teacher（一位好老师）', "teacher's desk（讲台）"], sim: ['student 学生（相对身份）', 'professor 大学教授'], kp: 'be动词与主语搭配' },
+    { id: 'w11', unit: 'g1', art: 'w-friend', front: 'friend', ipa: '/frend/', back: 'n. 朋友', example: 'I play basketball with my friends.', forms: ['复数 friends'], coll: ['a good friend（一个好朋友）', 'make friends（交朋友）', 'with my friends（和我的朋友们）'], sim: ['classmate 同学', 'pal 伙伴'], kp: '宾格' },
+    { id: 'w12', unit: 'g1', art: 'w-classroom', front: 'classroom', ipa: '/ˈklɑːsrʊm/', back: 'n. 教室', example: 'Our classroom is big and clean.', forms: ['复数 classrooms'], coll: ['in the classroom（在教室里）', 'clean the classroom（打扫教室）', 'classroom building（教学楼）'], sim: ['class 班级；课', 'room 房间'], kp: 'be动词与主语搭配' },
+    // g2 收集本 · 一般现在时
+    { id: 'w5', unit: 'g2', art: 'w-usually', front: 'usually', ipa: '/ˈjuːʒʊəli/', back: 'adv. 通常', example: 'I usually go to school by bike.', forms: ['副词，无词形变化'], coll: ['usually go to school（通常骑车上学）', 'usually do homework（通常做作业）', 'as usual（像往常一样）'], sim: ['often 经常（频率略低）', 'always 总是（频率最高）', 'sometimes 有时'], kp: '助动词 do/does' },
+    { id: 'w6', unit: 'g2', art: 'w-together', front: 'together', ipa: '/təˈɡeðə/', back: 'adv. 一起；共同', example: 'They watch TV together.', forms: ['副词，无词形变化'], coll: ['watch TV together（一起看电视）', 'work together（一起工作）', 'get together（聚会）'], sim: ['alone 独自（反义）', 'with 和……一起（介词）'], kp: '三单变化' },
+    { id: 'w4', unit: 'g2', art: 'w-homework', front: 'homework', ipa: '/ˈhəʊmwɜːk/', back: 'n. 家庭作业（不可数）', example: 'I do my homework at seven.', forms: ['不可数名词，无复数'], coll: ['do homework（做作业）', 'do one’s homework（做某人的作业）', 'much homework（许多作业）'], sim: ['housework 家务', 'work 工作'], kp: "否定式 don't/doesn't" },
+    { id: 'w13', unit: 'g2', art: 'w-evening', front: 'evening', ipa: '/ˈiːvnɪŋ/', back: 'n. 傍晚；晚上', example: 'I watch TV in the evening.', forms: ['复数 evenings'], coll: ['in the evening（在晚上）', 'good evening（晚上好）', 'every evening（每天晚上）'], sim: ['morning 早上', 'afternoon 下午', 'night 夜晚'], kp: '三单变化' },
+    { id: 'w14', unit: 'g2', art: 'w-weekend', front: 'weekend', ipa: '/ˌwiːkˈend/', back: 'n. 周末', example: 'My weekend is simple but happy.', forms: ['复数 weekends'], coll: ['on the weekend（在周末）', 'at weekends（在周末）', 'have a good weekend（周末愉快）'], sim: ['weekday 工作日', 'holiday 假日'], kp: '三单变化' },
+    { id: 'w15', unit: 'g2', art: 'w-breakfast', front: 'breakfast', ipa: '/ˈbrekfəst/', back: 'n. 早餐', example: 'I have breakfast at seven.', forms: ['复数 breakfasts'], coll: ['have breakfast（吃早餐）', 'at breakfast（在早餐时）', 'breakfast time（早餐时间）'], sim: ['lunch 午餐', 'dinner 晚餐', 'supper 晚饭'], kp: '助动词 do/does' },
+    // g3 收集本 · 名词复数与冠词
+    { id: 'w2', unit: 'g3', art: 'w-library', front: 'library', ipa: '/ˈlaɪbrəri/', back: 'n. 图书馆', example: 'She reads books in the library.', forms: ['复数 libraries'], coll: ['in the library（在图书馆）', 'a school library（学校图书馆）', 'library card（借书证）'], sim: ['bookstore 书店', 'reading room 阅览室'], kp: '辅音字母+y 变复数' },
+    { id: 'w16', unit: 'g3', art: 'w-children', front: 'children', ipa: '/ˈtʃɪldrən/', back: 'n. 孩子们（child 的复数）', example: 'The children are playing on the grass.', forms: ['单数 child', '所有格 children’s'], coll: ['children’s Day（儿童节）', 'many children（许多孩子）', 'children’s books（儿童读物）'], sim: ['child 单数形式', 'kids 小孩（口语）', 'adults 成年人'], kp: '不规则复数' },
+    { id: 'w17', unit: 'g3', art: 'w-hour', front: 'hour', ipa: '/ˈaʊə/', back: 'n. 小时（h 不发音）', example: 'It takes me an hour to get to school.', forms: ['复数 hours'], coll: ['an hour（一小时，注意用 an）', 'half an hour（半小时）', 'hour by hour（一小时一小时地）'], sim: ['our 我们的（同音异形）', 'minute 分钟'], kp: '不定冠词 a/an' },
+    { id: 'w18', unit: 'g3', art: 'w-piano', front: 'piano', ipa: '/pɪˈænəʊ/', back: 'n. 钢琴', example: 'My sister plays the piano very well.', forms: ['复数 pianos'], coll: ['play the piano（弹钢琴，加 the）', 'a piano（一架钢琴）', 'piano lesson（钢琴课）'], sim: ['violin 小提琴', 'guitar 吉他'], kp: '定冠词 the' },
+    { id: 'w19', unit: 'g3', art: 'w-city', front: 'city', ipa: '/ˈsɪti/', back: 'n. 城市（复数 cities）', example: 'Beijing is a big city.', forms: ['复数 cities'], coll: ['a big city（一座大城市）', 'in the city（在城市里）', 'city life（城市生活）'], sim: ['town 城镇', 'village 村庄', 'country 国家；乡村'], kp: '辅音字母+y 变复数' },
+    { id: 'w20', unit: 'g3', art: 'w-knife', front: 'knife', ipa: '/naɪf/', back: 'n. 刀（复数 knives）', example: 'There are two knives on the table.', forms: ['复数 knives'], coll: ['a knife and fork（一副刀叉）', 'a kitchen knife（菜刀）', 'with a knife（用刀）'], sim: ['fork 叉子', 'spoon 勺子', 'sword 剑'], kp: '不规则复数' },
+    // r1 收集本 · 阅读 My School Day
+    { id: 'w1', unit: 'r1', art: 'w-favourite', front: 'favourite', ipa: '/ˈfeɪvərɪt/', back: 'adj. 最喜爱的', example: 'Science is my favourite subject.', forms: ['形容词，无复数', '美式拼写 favorite'], coll: ['my favourite subject（我最喜欢的科目）', 'favourite food（最喜欢的食物）', 'favourite sport（最喜欢的运动）'], sim: ['like…best 最喜欢', 'lovely 可爱的'], kp: '细节查找' },
+    { id: 'w3', unit: 'r1', art: 'w-because', front: 'because', ipa: '/bɪˈkɒz/', back: 'conj. 因为', example: 'I like science because it is fun.', forms: ['连词，无词形变化'], coll: ['because of（因为，后接名词）', 'because it is fun（因为它有趣）', 'because he is ill（因为他病了）'], sim: ['so 所以（结果）', 'why 为什么（提问）', 'since 既然'], kp: '细节查找' },
+    { id: 'w21', unit: 'r1', art: 'w-subject', front: 'subject', ipa: '/ˈsʌbdʒɪkt/', back: 'n. 学科；科目', example: 'How many subjects do you have?', forms: ['复数 subjects'], coll: ['favourite subject（最喜欢的科目）', 'school subjects（学校科目）', 'a new subject（一门新课）'], sim: ['class 课；班级', 'lesson 课', 'course 课程'], kp: '细节查找' },
+    { id: 'w22', unit: 'r1', art: 'w-science', front: 'science', ipa: '/ˈsaɪəns/', back: 'n. 科学', example: 'My favourite subject is science.', forms: ['scientist 科学家', 'scientific 科学的'], coll: ['science class（科学课）', 'a science book（科学书）', 'science fiction（科幻小说）'], sim: ['scientist 科学家', 'technology 科技'], kp: '细节查找' },
+    { id: 'w23', unit: 'r1', art: 'w-basketball', front: 'basketball', ipa: '/ˈbɑːskɪtbɔːl/', back: 'n. 篮球', example: 'I play basketball after school.', forms: ['球类名词，常不加复数'], coll: ['play basketball（打篮球）', 'a basketball game（一场篮球赛）', 'basketball player（篮球运动员）'], sim: ['football 足球', 'volleyball 排球', 'ball 球'], kp: '数字计算' },
+    { id: 'w24', unit: 'r1', art: 'w-bike', front: 'bike', ipa: '/baɪk/', back: 'n. 自行车', example: 'I go to school by bike.', forms: ['复数 bikes', '同义词 bicycle'], coll: ['by bike（骑自行车）', 'ride a bike（骑自行车）', 'a bike ride（骑车兜风）'], sim: ['bicycle 自行车（同义）', 'bus 公共汽车', 'car 小汽车'], kp: '细节查找' }
+  ],
+  importExampleWords: 'apple | /ˈæpl/ | n. 苹果 | I eat an apple every day.\nmonth | /mʌnθ/ | n. 月份；一个月 | There are twelve months in a year.\nweekend | /ˌwiːkˈend/ | n. 周末 | My weekend is simple but happy.',
+  importExampleQuiz: 'There ___ a book and two pens on the desk. | is | are | be | am | A | there be 句型遵循"就近原则"，最近的 a book 是单数\n___ Lily and Lucy twins? | Is | Are | Am | Be | B | 主语 Lily and Lucy 是两个人，复数用 Are'
+};
+
+/* ============================================================
+   STATE 区 —— 数据模型与持久化
+   ============================================================ */
+const KEY = 'study.en7.v1';
+const DAY_MS = 86400000;
+const INTERVALS = [1, 3, 7, 15, 30]; // 卡片复习间隔（天）
+
+function todayKey(d) {
+  const t = d || new Date();
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+}
+function daysAgo(n) { return todayKey(new Date(Date.now() - n * DAY_MS)); }
+
+function seedState() {
+  return {
+    v: 1,
+    profile: { subject: '英语', grade: '初一', goal: '长期日常积累', level: 'A', style: '高级简约' },
+    items: [].concat(DATA.grammar, DATA.reading),
+    attempts: [],            // {id,itemId,at,score,total}
+    mistakes: [],            // {itemId,qid,mine,ans,count,status,lastAt}
+    cards: DATA.words.map(w => ({ ...w, lit: false, mastery: 0, reps: 0, dueAt: todayKey() })), // lit=收集卡已点亮；reps=0 视为生词
+    reviews: [],             // {at,cid}
+    plan: { date: todayKey(), manual: { grammar: false, cards: false, reading: false }, stamped: false },
+    streak: { days: [], best: 0 },
+    badges: []               // 已集齐的单元收集本（成就）
+  };
+}
+
+let state;
+function migrateState(s) {
+  // 兼容旧数据：补齐新增词卡、unit/lit 字段、badges 数组
+  s.badges = s.badges || [];
+  const byId = {};
+  s.cards.forEach(c => { byId[c.id] = c; });
+  DATA.words.forEach(w => {
+    if (!byId[w.id]) s.cards.push({ ...w, lit: false, mastery: 0, reps: 0, dueAt: todayKey() });
+    else {
+      const c = byId[w.id];
+      c.unit = w.unit; c.back = w.back; c.example = w.example; c.ipa = w.ipa; c.front = w.front; c.art = w.art;
+      c.forms = w.forms; c.coll = w.coll; c.sim = w.sim; c.kp = w.kp; // 单词详情字段
+      if (c.lit === undefined) c.lit = c.mastery >= 1; // 旧数据：已眼熟过的视为已点亮
+    }
+  });
+  return s;
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return seedState();
+    const s = JSON.parse(raw);
+    if (!s || s.v !== 1) return seedState();
+    return migrateState(s);
+  } catch (e) { return { ...seedState(), _err: '本地数据读取失败，已恢复初始内容' }; }
+}
+function saveState() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch (e) { toast('保存失败：浏览器本地存储不可用'); return false; }
+}
+state = loadState();
+
+/* 每日计划：自动勾选 + 手动补打卡 */
+function ensurePlan() {
+  if (state.plan.date !== todayKey()) {
+    state.plan = { date: todayKey(), manual: { grammar: false, cards: false, reading: false }, stamped: false };
+  }
+}
+function autoDone(kind) {
+  const today = todayKey();
+  if (kind === 'grammar' || kind === 'reading')
+    return state.attempts.some(a => a.at === today && kindOf(a.itemId) === kind);
+  if (kind === 'cards')
+    return state.reviews.filter(r => r.at === today).length >= 5;
+  return false;
+}
+function kindOf(itemId) {
+  const it = state.items.find(i => i.id === itemId);
+  return it ? it.kind : 'grammar';
+}
+function taskDone(kind) { return autoDone(kind) || state.plan.manual[kind]; }
+function allTasksDone() { return taskDone('grammar') && taskDone('cards') && taskDone('reading'); }
+
+/* 打卡（连续天数） */
+function updateStreak() {
+  const today = todayKey();
+  if (allTasksDone() && !state.streak.days.includes(today)) state.streak.days.push(today);
+  let best = 0;
+  const set = new Set(state.streak.days);
+  state.streak.days.forEach(d => { let n = 0, cur = d; while (set.has(cur)) { n++; cur = daysAgo(-n); } if (n > best) best = n; });
+  state.streak.best = best;
+  saveState();
+}
+function currentStreak() {
+  const set = new Set(state.streak.days);
+  let n = 0, cur = allTasksDone() ? todayKey() : daysAgo(1);
+  while (set.has(cur)) { n++; cur = daysAgo(-n); }
+  return n;
+}
+
+/* ============================================================
+   VIEWS 区 —— 每个视图一个函数
+   ============================================================ */
+const NAVS = [
+  ['home', '今日', 'i-home'], ['library', '练习库', 'i-book'], ['review', '复盘', 'i-flag'],
+  ['cards', '生词卡', 'i-cards'], ['collect', '收集本', 'i-collect'], ['stats', '统计', 'i-chart'], ['settings', '设置', 'i-set']
+];
+const $main = document.getElementById('main');
+const $nav = document.getElementById('nav');
+const $tab = document.getElementById('tabbar');
+const $live = document.getElementById('live');
+
+function nav(route) {
+  $nav.innerHTML = NAVS.map(([k, t, ic]) =>
+    '<a href="#' + k + '" class="' + (route === k ? 'on' : '') + '"><svg class="ic"><use href="#' + ic + '"/></svg>' + t + '</a>').join('');
+  $tab.innerHTML = NAVS.map(([k, t, ic]) =>
+    '<a href="#' + k + '" class="' + (route === k ? 'on' : '') + '"><svg class="ic"><use href="#' + ic + '"/></svg>' + t + '</a>').join('');
+}
+function pageH(title, sub) {
+  return '<div class="page-h"><h1>' + title + '</h1><span class="sub">' + sub + '</span></div>';
+}
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  $live.textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ---------- 今日（首页） ---------- */
+function viewHome() {
+  ensurePlan();
+  const cs = currentStreak();
+  const tasks = [
+    ['grammar', '语法小练 1 组', '从练习库任选一组语法，5 题即时判分'],
+    ['cards', '生词打卡 5 张', '翻卡复习：认读 → 标记生疏 / 眼熟 / 已掌握'],
+    ['reading', '阅读一篇', '读完短文做 4 题，对照解析']
+  ];
+  const doneN = tasks.filter(t => taskDone(t[0])).length;
+  const allDone = doneN === 3;
+  const html = pageH('今日', todayKey() + ' · ' + ['日', '一', '二', '三', '四', '五', '六'][new Date().getDay()] + '') +
+    (state._err ? '<div class="banner">' + state._err + '</div>' : '') +
+    (allDone
+      ? '<div class="banner info"><svg class="ic"><use href="#i-check"/></svg> 今日三项全部完成，已打卡。明天的任务会自动刷新，休息一下也没关系。</div>'
+      : '') +
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">' +
+        '<h2 style="font-size:18px">今日清单</h2>' +
+        '<div class="streak-badge"><svg class="ic flame"><use href="#i-flame"/></svg>连续打卡 <b>' + cs + '</b> 天 · 最佳 ' + state.streak.best + ' 天</div>' +
+      '</div>' +
+      '<div class="hr"></div>' +
+      tasks.map(t => {
+        const done = taskDone(t[0]), auto = autoDone(t[0]);
+        return '<div class="dash">' +
+          '<span class="ck ' + (done ? (auto ? 'auto' : 'done') : '') + '" data-task="' + t[0] + '" role="checkbox" aria-checked="' + done + '" tabindex="0" title="点击补打卡">' +
+            (done ? '<svg class="ic"><use href="#i-check"/></svg>' : '') + '</span>' +
+          '<div><div class="t">' + t[1] + (auto ? ' <span class="tag ok">已完成</span>' : (done ? ' <span class="tag">手动打卡</span>' : '')) + '</div>' +
+          '<div class="m">' + t[2] + '</div></div>' +
+        '</div>';
+      }).join('') +
+      '<div style="margin-top:16px;font-size:12px;color:var(--ink-3)">完成 ' + doneN + ' / 3 · 完成任意一项自动打勾，漏做的可点左侧方框手动补打卡</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+      '<button class="btn primary" onclick="location.hash=\'library\'">开始练习<svg class="ic"><use href="#i-right"/></svg></button>' +
+      '<button class="btn" onclick="location.hash=\'cards\'">复习生词</button>' +
+      '<button class="btn" onclick="location.hash=\'collect\'"><svg class="ic"><use href="#i-collect"/></svg>收集本' + (state.badges.length ? ' · ' + state.badges.length + ' 枚成就' : '') + '</button>' +
+      (openMistakes().length ? '<button class="btn accent" onclick="location.hash=\'review\'">' + openMistakes().length + ' 道错题待复盘</button>' : '') +
+    '</div>';
+  return html;
+}
+
+/* ---------- 练习库 ---------- */
+function viewLibrary() {
+  const today = todayKey();
+  const rows = state.items.map(it => {
+    const tries = state.attempts.filter(a => a.itemId === it.id);
+    const last = tries[tries.length - 1];
+    const doneToday = tries.some(a => a.at === today);
+    const type = it.kind === 'grammar' ? '语法' : '阅读';
+    return '<div class="row"><div><div class="t">' + it.title + ' ' +
+        (doneToday ? '<span class="tag ok">今天已完成</span>' : '') +
+      '</div><div class="m">' + type + ' · ' + it.qs.length + ' 题 · 难度 ' + it.diff +
+        (last ? ' · 上次得分 ' + last.score + '/' + last.total : ' · 未做过') +
+        ' · ' + it.tags.join(' / ') + '</div></div>' +
+      '<button class="btn sm primary" onclick="startQuiz(\'' + it.id + '\')">' + (last ? '重练' : '开始') + '</button></div>';
+  }).join('');
+  return pageH('练习库', '共 ' + state.items.length + ' 个单元 · 基础 A 档') +
+    '<div class="card" style="padding:8px 24px">' + (rows || '<div class="empty">没有符合条件的篇目，放宽筛选试试</div>') + '</div>' +
+    '<div class="kbd-hint">提示：练习页支持键盘作答 <kbd>1</kbd>–<kbd>4</kbd> 选择 · <kbd>Enter</kbd> 下一题</div>';
+}
+
+/* ---------- 练习页 ---------- */
+let quiz = null; // {itemId, mode(normal/mistake/boost), cur, sel[], result[], done, list[], boostPts[]}
+/* 从完成页再次进入同一单元时 hash 不变、不触发 hashchange，需手动 render */
+function navToQuiz(itemId) {
+  const target = '#quiz/' + itemId;
+  if (location.hash === target) render();
+  else location.hash = target;
+}
+function startQuiz(itemId) {
+  quiz = { itemId, mode: 'normal', cur: 0, sel: [], result: [], done: false };
+  navToQuiz(itemId);
+}
+function startMistakeQuiz(itemId) {
+  quiz = { itemId, mode: 'mistake', cur: 0, sel: [], result: [], done: false };
+  navToQuiz(itemId);
+}
+function startBoostQuiz(itemId, onlyPoint) {
+  // onlyPoint：复盘页知识点卡片指定只练某个考点；否则用本次答错的考点
+  const pts = onlyPoint ? [onlyPoint] : quizBoostPts(itemId);
+  quiz = { itemId, mode: 'boost', cur: 0, sel: [], result: [], done: false, list: null, boostPts: pts };
+  navToQuiz(itemId);
+}
+/* 本次答题中答错的考点；全对则返回 null（= 覆盖全部考点，供举一反三） */
+function quizBoostPts(itemId) {
+  if (!quiz || !quiz.result.length || !quiz.list) return null;
+  const it = state.items.find(i => i.id === itemId);
+  if (!it || !it.pts) return [];
+  const wrong = new Set();
+  quiz.result.forEach((r, i) => {
+    const entry = quiz.list[i];
+    if (r === false && entry && entry.qid >= 0 && it.pts[entry.qid]) wrong.add(it.pts[entry.qid]);
+  });
+  return wrong.size ? Array.from(wrong) : null;
+}
+function mistakeQids(itemId) { return openMistakes().filter(m => m.itemId === itemId).map(m => m.qid); }
+function openMistakes() { return state.mistakes.filter(m => m.status === 'open'); }
+/* 复盘「知识点」板块：按考点归类当前未掌握的错题。
+   某考点下的错题全部答对（原题重练或举一反三全对）后，该考点不再出现在 open 中 → 卡片自动消失。 */
+function reviewPoints() {
+  const map = {};
+  openMistakes().forEach(m => {
+    const it = state.items.find(i => i.id === m.itemId);
+    if (!it) return;
+    const p = (it.pts && it.pts[m.qid]) || '综合考点';
+    if (!map[p]) map[p] = { point: p, itemId: it.id, unitTitle: it.title, ex: (it.ptEx && it.ptEx[p]) || '', ms: [] };
+    map[p].ms.push(m);
+  });
+  return Object.keys(map).map(k => map[k]);
+}
+/* 本次练习的题目列表：[{q, qid}]，qid=原题号（boost 为 -1，不进错题本） */
+function buildList(it) {
+  if (quiz.mode === 'boost') {
+    const bs = it.boost || [];
+    return quiz.boostPts ? bs.filter(q => quiz.boostPts.includes(q.point)).map(q => ({ q, qid: -1 })) : bs.map(q => ({ q, qid: -1 }));
+  }
+  let qids = it.qs.map((_, i) => i);
+  if (quiz.mode === 'mistake') qids = mistakeQids(it.id);
+  return qids.map(qid => ({ q: it.qs[qid], qid }));
+}
+function ensureQuizList(it) { if (!quiz.list) quiz.list = buildList(it); }
+
+function viewQuiz(itemId) {
+  const it = state.items.find(i => i.id === itemId);
+  if (!it) return '<div class="banner">找不到该练习单元，可能数据已被清空。<a href="#library" style="text-decoration:underline">回练习库</a></div>';
+  if (!quiz) { startQuiz(itemId); }
+  ensureQuizList(it);
+  const list = quiz.list;
+  if (quiz.mode === 'mistake' && !list.length) return '<div class="empty"><div class="big">错题清空了，继续保持</div>该单元没有待复习的错题</div><button class="btn" onclick="location.hash=\'review\'">回复盘页</button>';
+  if (!list.length) return '<div class="empty"><div class="big">没有可举一反三的考点</div>这个单元还没有配置同类新题</div><button class="btn" onclick="location.hash=\'library\'">回练习库</button>';
+  const i = quiz.cur, entry = list[i], q = entry.q;
+  if (quiz.done) return quizDoneView(it);
+  const progress = Math.round(i / list.length * 100);
+  const letter = ['A', 'B', 'C', 'D'];
+  const sel = quiz.sel[i], committed = quiz.result[i] !== undefined;
+  const passsageHtml = it.kind === 'reading'
+    ? '<div class="card"><h2 style="font-size:16px;margin-bottom:10px">My School Day</h2><p style="font-size:14px;line-height:1.9">' + it.passage + '</p></div>'
+    : '';
+  const modeLabel = quiz.mode === 'mistake' ? '错题重练 · ' : quiz.mode === 'boost' ? '举一反三 · 同考点新题 · ' : '';
+  return pageH(it.title, modeLabel + '第 ' + (i + 1) + ' / ' + list.length + ' 题') +
+    '<div class="progress"><i style="width:' + progress + '%"></i></div>' +
+    passsageHtml +
+    '<div class="card"><div class="meta" style="margin-bottom:10px">' + (it.kind === 'grammar' ? '语法选择' : '阅读理解') +
+      (q.point ? ' · 考点：<span class="tag acc">' + q.point + '</span>' : ' · ' + it.tags.join(' / ')) + '</div>' +
+      '<p style="font-size:16px;line-height:1.9;margin-bottom:16px">' + q.stem.replace('___', '<b style="border-bottom:2px solid var(--accent);padding:0 22px">?</b>') + '</p>' +
+      q.opts.map((o, oi) => {
+        let cls = 'opt';
+        let mark = '';
+        if (committed) {
+          if (oi === q.ans) { cls += ' right'; mark = '<svg class="ic" style="color:var(--ok)"><use href="#i-check"/></svg>'; }
+          else if (oi === sel) { cls += ' wrong'; mark = '<svg class="ic" style="color:var(--bad)"><use href="#i-x"/></svg>'; }
+        } else if (sel === oi) { cls += ' sel'; }
+        return '<button class="' + cls + '" data-pick="' + oi + '"><span class="key">' + letter[oi] + '</span><span style="flex:1">' + o + '</span>' + mark + '</button>';
+      }).join('') +
+      (committed
+        ? '<div class="explain"><b style="color:' + (sel === q.ans ? 'var(--ok)' : 'var(--bad)') + '">' + (sel === q.ans ? '回答正确。' : '回答错误。正确答案是 ' + letter[q.ans] + '。') + '</b> ' + q.why + '</div>' +
+          '<button class="btn primary" id="nextBtn" data-next>' + (i + 1 === list.length ? '完成本组' : '下一题') + ' <kbd style="font-size:11px">Enter</kbd></button>'
+        : (sel !== undefined
+          ? '<button class="btn primary" data-commit>确认答案 <kbd style="font-size:11px">Enter</kbd></button>' +
+            '<div class="kbd-hint">已选 ' + letter[sel] + '，确认后判分；点其他选项可改选</div>'
+          : '<div class="kbd-hint">按 <kbd>1</kbd>–<kbd>4</kbd> 或点击选项先选择，确认后判分</div>')) +
+      '<div class="anscard">' + list.map((_, qi) => {
+        let cls = '';
+        if (quiz.result[qi] === true) cls = 'ok';
+        else if (quiz.result[qi] === false) cls = 'bad';
+        else if (quiz.sel[qi] !== undefined) cls = 'sel';
+        if (qi === i) cls += ' cur';
+        const active = quiz.result[qi] !== undefined;
+        return '<button class="' + cls + '" data-jump="' + qi + '" ' + (active ? '' : 'disabled') + '>' + (qi + 1) + '</button>';
+      }).join('') + '</div>' +
+    '</div>';
+}
+
+/* 完成页：得分 + 知识点总结复盘（错题按考点归类讲解）+ 举一反三入口 */
+function quizDoneView(it) {
+  const list = quiz.list;
+  const right = quiz.result.filter(Boolean).length;
+  const total = list.length;
+  const pct = Math.round(right / total * 100);
+  let msg;
+  if (pct === 100) msg = '全部正确，这组考点你已经掌握了。';
+  else if (pct >= 60) msg = '不错，错的地方看下面的考点讲解，趁热做一组举一反三。';
+  else msg = '这一组还比较生疏，先看考点讲解，再举一反三练一组。';
+
+  /* 知识点总结：只总结答错的题，按考点归类 */
+  const kpMap = {};
+  list.forEach((entry, i) => {
+    if (quiz.result[i] !== false) return;
+    const p = (it.pts && entry.qid >= 0) ? it.pts[entry.qid] : (entry.q.point || null);
+    if (!p) return;
+    if (!kpMap[p]) kpMap[p] = { count: 0, ex: (it.ptEx && it.ptEx[p]) || '', qs: [] };
+    kpMap[p].count++;
+    kpMap[p].qs.push(entry.q.stem);
+  });
+  const kpKeys = Object.keys(kpMap);
+  let kpHtml;
+  if (!kpKeys.length) {
+    kpHtml = '<div class="card"><h2 style="font-size:16px">知识点总结</h2><div class="hr"></div>' +
+      '<p style="font-size:14px;color:var(--ok)">本组全部答对，没有需要讲解的考点。可以做一组举一反三巩固，或直接挑战下一单元。</p></div>';
+  } else {
+    kpHtml = '<div class="card"><h2 style="font-size:16px">知识点总结复盘 <span class="tag bad">错 ' + (total - right) + ' 题 · 涉及 ' + kpKeys.length + ' 个考点</span></h2><div class="hr"></div>' +
+      kpKeys.map(p => {
+        const k = kpMap[p];
+        return '<div style="margin-bottom:16px">' +
+          '<div class="t" style="font-family:var(--serif);font-size:15px;font-weight:600">' + p + ' <span class="tag bad">错 ' + k.count + ' 题</span></div>' +
+          '<div class="explain" style="margin:10px 0"><b>考点讲解：</b>' + k.ex + '</div>' +
+          '<div class="m" style="font-size:12px;color:var(--ink-3)">你做错的题：' + k.qs.map(s => s.replace('___', '（ ）').replace(/<[^>]+>/g, '')).join('；') + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+  }
+
+  /* 举一反三按钮：错考点优先；全对则覆盖全部考点 */
+  const boostN = it.boost ? (quiz.boostPts ? it.boost.filter(q => quiz.boostPts.includes(q.point)).length : it.boost.length) : 0;
+  let boostHtml = '';
+  if (it.boost) {
+    boostHtml = '<div class="card" style="border-left:3px solid var(--accent)"><h2 style="font-size:16px">举一反三</h2>' +
+      '<p style="font-size:13px;color:var(--ink-2);margin:6px 0 12px">' +
+      (kpKeys.length
+        ? '针对你做错的 ' + kpKeys.length + ' 个考点（' + kpKeys.join('、') + '），出一组同考点的新题（' + boostN + ' 题），做对才算真正掌握。错题不进错题本，只当场讲解析。'
+        : '全部考点巩固练习（' + boostN + ' 题），全对也可以再练一组加深印象。') + '</p>' +
+      '<button class="btn accent" onclick="startBoostQuiz(\'' + it.id + '\')">开始举一反三（' + boostN + ' 题）<svg class="ic"><use href="#i-right"/></svg></button></div>';
+  }
+
+  if (quiz.mode === 'boost') {
+    const bRight = quiz.result.filter(Boolean).length;
+    const bMsg = bRight === total
+      ? '这个考点已经吃透了，同类题不再怕。'
+      : '还有错的，说明考点没吃透，建议「重做本单元」看一遍解析，再回复盘页用原题重练。';
+    return pageH('举一反三完成 · ' + it.title, '同考点新题 · 错题不计入错题本') +
+      '<div class="card" style="text-align:center;padding:40px 24px">' +
+        '<div style="font-family:var(--serif);font-size:52px">' + bRight + '<span style="font-size:24px;color:var(--ink-3)"> / ' + total + '</span></div>' +
+        '<div style="margin:8px 0 4px;color:var(--ink-2)">' + bMsg + '</div>' +
+        '<div class="meta">结果已保存到本地</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+        '<button class="btn primary" onclick="location.hash=\'home\'">回今日清单</button>' +
+        '<button class="btn" onclick="startQuiz(\'' + it.id + '\')">重做本单元</button>' +
+        '<button class="btn" onclick="location.hash=\'review\'">去复盘页</button>' +
+      '</div>';
+  }
+
+  return pageH('完成 · ' + it.title, '规则即时判分') +
+    '<div class="card" style="text-align:center;padding:36px 24px 28px">' +
+      '<div style="font-family:var(--serif);font-size:52px">' + right + '<span style="font-size:24px;color:var(--ink-3)"> / ' + total + '</span></div>' +
+      '<div style="margin:8px 0 4px;color:var(--ink-2)">' + msg + '</div>' +
+      '<div class="meta">正确率 ' + pct + '% · 结果已保存到本地</div>' +
+    '</div>' +
+    kpHtml + boostHtml +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap">' +
+      '<button class="btn primary" onclick="location.hash=\'home\'">回今日清单</button>' +
+      '<button class="btn" onclick="startQuiz(\'' + it.id + '\')"><svg class="ic"><use href="#i-refresh"/></svg>再练一次</button>' +
+      '<button class="btn" onclick="location.hash=\'library\'">挑下一组</button>' +
+    '</div>';
+}
+
+/* ---------- 复盘（知识点 + 练习 两板块） ---------- */
+function viewReview() {
+  const ms = openMistakes();
+  const pts = reviewPoints();
+  const masteredN = state.mistakes.filter(m => m.status === 'mastered').length;
+
+  if (!ms.length) {
+    return pageH('复盘', '知识点与练习') +
+      '<div class="empty"><div class="big">所有知识点都已掌握</div>错题全部重练完成，知识点卡片已自动移出。再做练习遇到错题会重新收进来。</div>' +
+      (masteredN ? '<div class="meta" style="text-align:center;margin-top:8px">累计已掌握 ' + masteredN + ' 道错题</div>' : '') +
+      '<button class="btn primary" onclick="location.hash=\'library\'">去练习库</button>';
+  }
+
+  const kpi = '<div class="kpi">' +
+    '<div><div class="n">' + pts.length + '</div><div class="l">待掌握知识点</div></div>' +
+    '<div><div class="n">' + ms.length + '</div><div class="l">待复习错题</div></div>' +
+    '<div><div class="n">' + masteredN + '</div><div class="l">已掌握错题</div></div>' +
+    '</div>';
+
+  /* 板块一：知识点 —— 按考点归类，掌握后自动消失 */
+  const esc = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  let kpHtml = '<h2 style="font-size:16px;margin:0 0 12px">知识点 <span style="font-weight:400;font-size:12px;color:var(--ink-3)">考点讲解 + 针对练习，掌握后自动移出</span></h2>';
+  if (!pts.length) {
+    kpHtml += '<div class="card"><div class="empty">当前没有待掌握的知识点</div></div>';
+  } else {
+    kpHtml += pts.map(p => {
+      const unit = state.items.find(i => i.id === p.itemId);
+      const boostN = unit && unit.boost ? unit.boost.filter(q => q.point === p.point).length : 0;
+      return '<div class="kp-card">' +
+        '<div class="kp-head"><div class="kp-t">' + p.point + ' <span class="tag bad">错 ' + p.ms.length + ' 题</span></div>' +
+          '<div class="kp-unit">' + p.unitTitle + '</div></div>' +
+        '<div class="kp-ex"><b>考点讲解：</b>' + (p.ex || '暂无讲解，可先「原题重练」看解析。') + '</div>' +
+        '<div class="m" style="font-size:12px;color:var(--ink-3)">错题：' + p.ms.map(m => '第' + (m.qid + 1) + '题×' + m.count).join(' · ') + ' · 最近错误 ' + mLast(p.ms) + '</div>' +
+        '<div class="kp-acts">' +
+          (boostN ? '<button class="btn sm accent" onclick="startBoostQuiz(\'' + p.itemId + '\',\'' + esc(p.point) + '\')">举一反三（' + boostN + ' 题）</button>' : '') +
+          '<button class="btn sm" onclick="startMistakeQuiz(\'' + p.itemId + '\')">原题重练</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* 板块二：练习 —— 按单元分组的错题重练 */
+  const byItem = {};
+  ms.forEach(m => { (byItem[m.itemId] = byItem[m.itemId] || []).push(m); });
+  const rows = Object.keys(byItem).map(itemId => {
+    const it = state.items.find(i => i.id === itemId);
+    const list = byItem[itemId];
+    return '<div class="row"><div><div class="t">' + (it ? it.title : '未知单元') + ' <span class="tag bad">' + list.length + ' 题</span></div>' +
+      '<div class="m">第 ' + list.map(m => (m.qid + 1)).join('、') + ' 题 · 最近错误 ' + mLast(list) + '</div></div>' +
+      '<button class="btn sm" onclick="startMistakeQuiz(\'' + itemId + '\')">重练错题</button></div>';
+  }).join('');
+  const practiceHtml = '<h2 style="font-size:16px;margin:24px 0 12px">练习 <span style="font-weight:400;font-size:12px;color:var(--ink-3)">按单元重练你的错题</span></h2>' +
+    '<div class="card" style="padding:8px 24px">' + rows + '</div>';
+
+  return pageH('复盘', ms.length + ' 道错题 · ' + pts.length + ' 个待掌握知识点') +
+    kpi + kpHtml + practiceHtml +
+    '<div class="banner info">规则：某知识点的错题全部重练答对，或对应举一反三题全对，该知识点就从上方「知识点」板块自动消失。这是规则判定，不是 AI 批改。</div>';
+}
+function mLast(list) {
+  let d = '';
+  list.forEach(m => { if (m.lastAt && (!d || m.lastAt > d)) d = m.lastAt; });
+  return d;
+}
+
+/* ---------- 生词卡 ---------- */
+let cardSession = null;
+function viewCards() {
+  const today = todayKey();
+  const due = state.cards.filter(c => c.reps === 0 || c.dueAt <= today);
+  const mastered = state.cards.filter(c => c.mastery === 2).length;
+  const reviewedToday = state.reviews.filter(r => r.at === today).length;
+  let body;
+  if (!cardSession) {
+    body = '<div class="kpi"><div><div class="n">' + due.length + '</div><div class="l">今日待复习</div></div>' +
+      '<div><div class="n">' + reviewedToday + '</div><div class="l">今日已复习</div></div>' +
+      '<div><div class="n">' + mastered + '</div><div class="l">已掌握</div></div>' +
+      '<div><div class="n">' + state.cards.length + '</div><div class="l">词卡总数</div></div></div>';
+    body += due.length
+      ? '<button class="btn primary" id="startCards">开始复习（' + due.length + ' 张）</button> <button class="btn" id="browseCards">浏览全部词卡</button>'
+      : '<div class="empty"><div class="big">今日的复习都完成了</div>没有到期的卡片，明天再来；也可以在设置页导入新单词</div><a class="btn" href="#settings">去导入生词</a>';
+    body += '<div class="hr"></div><h2 style="font-size:16px;margin-bottom:8px">全部词卡 <span style="font-weight:400;font-size:12px;color:var(--ink-3)">点右侧掌握度标签可随时切换（生疏 → 眼熟 → 已掌握）</span></h2>';
+    body += state.cards.map(c => masteryLabel(c)).join('');
+    if (!state.cards.length) body += '<div class="empty">还没有卡片，练习时点生词就会进来，或在设置页导入</div>';
+  } else {
+    const c = cardSession.list[cardSession.i];
+    if (!c) { cardSession = null; return viewCards(); }
+    const flipped = cardSession.flipped;
+    body = pageH('复习中', '第 ' + (cardSession.i + 1) + ' / ' + cardSession.list.length + ' 张 · 今日已复习 ' + reviewedToday + ' 张') +
+      '<div class="progress"><i style="width:' + (cardSession.i / cardSession.list.length * 100) + '%"></i></div>' +
+      '<div class="flip" id="flipCard" tabindex="0" role="button" aria-label="翻卡">' +
+        (flipped
+          ? '<div class="w">' + c.front + '</div><div class="p">' + c.ipa + '</div><div class="cn">' + c.back + '</div><div class="eg">' + c.example + '</div>'
+          : '<svg class="wart" style="color:var(--accent);opacity:.8"><use href="#' + (c.art || 'i-cards') + '"/></svg><div class="w">' + c.front + '</div><div class="p" style="margin-top:12px">点击卡片或按空格键看释义</div>') +
+      '</div>' +
+      (flipped
+        ? '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+          '<button class="btn" data-rate="0" style="border-color:var(--bad);color:var(--bad)">生疏</button>' +
+          '<button class="btn" data-rate="1">眼熟</button>' +
+          '<button class="btn primary" data-rate="2">已掌握</button></div>' +
+          '<div class="kbd-hint"><kbd>1</kbd> 生疏 · <kbd>2</kbd> 眼熟 · <kbd>3</kbd> 已掌握</div>'
+        : '') +
+      '<button class="btn ghost" id="quitCards">退出复习</button>';
+  }
+  return pageH('生词卡', '三档掌握度 · 间隔复习') + body;
+}
+function masteryLabel(c) {
+  const tags = ['生疏', '眼熟', '已掌握'];
+  const uName = c.unit ? (state.items.find(i => i.id === c.unit) || {}).title || '' : '';
+  const uc = UNIT_COLORS[c.unit] || 'var(--ink)';
+  return '<div class="row"><div><div class="t"><svg class="ic" style="width:18px;height:18px;color:' + uc + ';margin-right:6px"><use href="#' + (c.art || 'i-cards') + '"/></svg>' + c.front + ' <span style="color:var(--ink-3);font-weight:400;font-size:12px">' + c.ipa + '</span></div>' +
+    '<div class="m">' + c.back + (uName ? ' · ' + uName : '') + '</div></div>' +
+    '<button class="tag ' + (c.mastery === 2 ? 'ok' : c.mastery === 1 ? '' : 'acc') + '" data-cycle="' + c.id + '" title="点击切换掌握度">' + tags[c.mastery] + ' ↺</button></div>';
+}
+
+/* ---------- 收集本（单词卡收集系统） ---------- */
+/* 每个单元一个收集本：生词卡复习到「眼熟」点亮、「已掌握」变金卡；
+   集齐整本解锁成就印章（有奖）；昨天和今天都没完成清单则卡片暗淡（有罚） */
+const UNIT_COLORS = { g1: '#3355D1', g2: '#0F7B5A', g3: '#B26A24', r1: '#6B4FA0' };
+function unitTitle(uid) { const it = state.items.find(i => i.id === uid); return it ? it.title : uid; }
+function cardById(id) { return state.cards.find(c => c.id === id); }
+function tasksDoneOn(date) {
+  return {
+    grammar: state.attempts.some(a => a.at === date && kindOf(a.itemId) === 'grammar'),
+    cards: state.reviews.filter(r => r.at === date).length >= 5,
+    reading: state.attempts.some(a => a.at === date && kindOf(a.itemId) === 'reading')
+  };
+}
+function allDoneOn(date) { const t = tasksDoneOn(date); return t.grammar && t.cards && t.reading; }
+function hasHistoryBefore(date) {
+  return state.attempts.some(a => a.at < date) || state.reviews.some(r => r.at < date) || state.streak.days.some(d => d < date);
+}
+function collectDim() {
+  const today = todayKey(), y = daysAgo(1);
+  if (allDoneOn(today) || allDoneOn(y)) return false;
+  return hasHistoryBefore(y); // 昨天和今天都没完成清单且非首日使用 → 暗淡
+}
+function checkCollectBadge(unitId) {
+  if (!unitId || state.badges.includes(unitId)) return false;
+  const pool = DATA.words.filter(w => w.unit === unitId);
+  if (!pool.length) return false;
+  const allLit = pool.every(w => { const c = cardById(w.id); return c && (c.lit || c.mastery >= 1); });
+  if (allLit) {
+    state.badges.push(unitId);
+    saveState();
+    toast('成就解锁：' + unitTitle(unitId) + ' 收集本集齐！');
+    return true;
+  }
+  return false;
+}
+/* 练习奖励：完成单元练习点亮一张未点亮的收集卡（练完即有反馈） */
+function practiceLitReward(it) {
+  const pool = DATA.words.filter(w => w.unit === it.id).map(w => cardById(w.id)).filter(Boolean);
+  const next = pool.find(c => !c.lit && c.mastery < 1);
+  if (next) {
+    next.lit = true;
+    saveState();
+    toast('练习奖励：「' + next.front + '」收集卡已点亮');
+  }
+  checkCollectBadge(it.id);
+}
+/* 掌握度变化后统一入口：点亮提示 + 成就检查（复习评分与手动切换都走这里） */
+function afterMasteryChange(c, prevM) {
+  if (c.mastery >= 1) c.lit = true; // 眼熟以上视为点亮，收集卡点亮后不回落
+  if (c.mastery >= 1 && prevM < 1) toast('「' + c.front + '」已点亮收集卡');
+  if (c.mastery === 2 && prevM < 2) toast('「' + c.front + '」变成金卡了');
+  checkCollectBadge(c.unit);
+}
+function viewCollect() {
+  const dim = collectDim();
+  const units = ['g1', 'g2', 'g3', 'r1'];
+  let totalLit = 0, totalGold = 0, totalN = 0;
+  const books = units.map(uid => {
+    const color = UNIT_COLORS[uid] || '#111';
+    const pool = DATA.words.filter(w => w.unit === uid).map(w => ({ w, c: cardById(w.id) || { mastery: 0, lit: false } }));
+    const lit = pool.filter(p => p.c.lit || p.c.mastery >= 1);
+    const gold = pool.filter(p => p.c.mastery === 2);
+    totalLit += lit.length; totalGold += gold.length; totalN += pool.length;
+    const done = state.badges.includes(uid);
+    return '<div class="cbook" style="--uc:' + color + '">' +
+      '<div class="cbook-head">' +
+        '<div><div class="t">' + unitTitle(uid) + '</div>' +
+        '<div class="m">已点亮 ' + lit.length + ' / ' + pool.length + (gold.length ? ' · 金卡 ' + gold.length : '') + (done ? ' · <span class="tag ok">成就已解锁</span>' : '') + '</div></div>' +
+        (done
+          ? '<div class="seal" title="收集完成">集齐</div>'
+          : '<div style="text-align:right"><div style="font-family:var(--serif);font-size:22px">' + Math.round(lit.length / pool.length * 100) + '%</div><div class="m">收集进度</div></div>') +
+      '</div>' +
+      '<div class="wgrid">' +
+        pool.map(p => {
+          const m = p.c.mastery;
+          const litM = p.c.lit || m >= 1;
+          const cls = 'wcard' + (litM ? ' lit' : '') + (m === 2 ? ' gold' : '');
+          const first = p.w.back.split(/[（(；.]/)[0];
+          return '<button class="' + cls + '" data-word="' + p.w.id + '" title="' + (litM ? '点开复习这个单词' : '点开看详情并一键练习，点亮它') + '">' +
+            '<svg class="wart"><use href="#' + (p.w.art || 'i-cards') + '"/></svg>' +
+            '<div class="w">' + (litM ? p.w.front : '?') + '</div>' +
+            '<div class="s">' + (litM ? first + (m === 2 ? ' · 金' : '') : '未点亮') + '</div>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }).join('');
+  return pageH('收集本', '学习生词点亮单词卡 · 有奖有罚') +
+    (dim
+      ? '<div class="banner">收集本暗淡了：昨天和今天的清单都没完成。完成今日三项任务即可重新点亮所有卡片——坚持就是收集力。</div>'
+      : '<div class="banner info">完成单元练习或复习生词卡都会点亮收集卡；复习到「已掌握」变金卡；集齐一个单元解锁成就印章。漏打卡会让卡片暗淡。</div>') +
+    '<div class="kpi"><div><div class="n">' + totalLit + '<span style="font-size:18px;color:var(--ink-3)"> / ' + totalN + '</span></div><div class="l">已点亮</div></div>' +
+      '<div><div class="n">' + totalGold + '</div><div class="l">金卡</div></div>' +
+      '<div><div class="n">' + state.badges.length + '<span style="font-size:18px;color:var(--ink-3)"> / 4</span></div><div class="l">单元成就</div></div></div>' +
+    '<div class="' + (dim ? 'dimmed' : '') + '">' + books + '</div>';
+}
+
+/* ---------- 统计 ---------- */
+function viewStats() {
+  const attempts = state.attempts;
+  const totalQ = attempts.reduce((s, a) => s + a.total, 0);
+  const totalR = attempts.reduce((s, a) => s + a.score, 0);
+  if (attempts.length < 3) {
+    return pageH('统计', '趋势与薄弱考点') +
+      '<div class="empty"><div class="big">数据还不够，做完 3 篇再看</div>已完成 ' + attempts.length + ' / 3 个单元</div>' +
+      '<button class="btn primary" onclick="location.hash=\'library\'">去练习</button>';
+  }
+  const acc = Math.round(totalR / totalQ * 100);
+  // 最近 14 天打卡格
+  let cal = '<div class="cal">';
+  for (let d = 13; d >= 0; d--) {
+    const key = daysAgo(d);
+    const hit = state.streak.days.includes(key);
+    cal += '<span class="' + (hit ? 'hit' : '') + (key === todayKey() ? ' today' : '') + '" title="' + key + '">' + key.slice(8) + '</span>';
+  }
+  cal += '</div>';
+  // 正确率趋势（最近 5 次尝试）
+  const recent = attempts.slice(-5);
+  let trend = recent.map(a => {
+    const p = Math.round(a.score / a.total * 100);
+    return '<div class="row"><div class="t">' + a.itemId + ' <span class="m">' + a.at + '</span></div>' +
+      '<div style="flex:1;max-width:220px;margin:0 14px" class="bar"><i style="width:' + p + '%"></i></div>' +
+      '<b style="font-family:var(--serif)">' + p + '%</b></div>';
+  }).join('');
+  // 薄弱考点
+  const tagStat = {};
+  state.mistakes.forEach(m => {
+    const it = state.items.find(i => i.id === m.itemId);
+    if (!it) return;
+    const q = it.qs[m.qid];
+    const qtags = (m.qtag || it.tags).join ? (m.qtag || it.tags) : it.tags;
+    qtags.forEach(t => { tagStat[t] = (tagStat[t] || 0) + 1; });
+  });
+  const weak = Object.keys(tagStat).sort((a, b) => tagStat[b] - tagStat[a]).slice(0, 4)
+    .map(t => '<span class="tag bad">' + t + ' ×' + tagStat[t] + '</span>').join('');
+  return pageH('统计', '全部数据来自本地') +
+    '<div class="kpi"><div><div class="n">' + currentStreak() + '</div><div class="l">连续打卡（天）</div></div>' +
+    '<div><div class="n">' + totalQ + '</div><div class="l">累计做题（道）</div></div>' +
+    '<div><div class="n">' + acc + '%</div><div class="l">总正确率</div></div></div>' +
+    '<div class="card"><h2 style="font-size:16px">最近 14 天打卡</h2><div class="hr"></div>' + cal + '</div>' +
+    '<div class="card"><h2 style="font-size:16px">最近 5 次正确率</h2><div class="hr"></div>' + trend + '</div>' +
+    '<div class="card"><h2 style="font-size:16px">薄弱考点（按错题统计）</h2><div class="hr"></div>' +
+      (weak || '<span style="color:var(--ink-3);font-size:13px">暂无错题记录，继续保持</span>') + '</div>';
+}
+
+/* ---------- 设置与导入 ---------- */
+function viewSettings(msg) {
+  return pageH('设置与导入', '内容从哪来') +
+    (msg ? '<div class="banner ' + (msg.ok ? 'info' : '') + '" style="' + (msg.ok ? '' : 'border-color:var(--bad);background:var(--bad-soft);color:var(--bad)') + '">' + msg.text + '</div>' : '') +
+    '<div class="card"><h2 style="font-size:16px">导入生词卡</h2>' +
+      '<p style="font-size:13px;color:var(--ink-2);margin:8px 0">格式：<code>单词 | /音标/ | 中文释义 | 例句</code>，一行一个，示例：</p>' +
+      '<div class="explain" style="white-space:pre-line">' + DATA.importExampleWords + '</div>' +
+      '<textarea id="impWords" rows="4" placeholder="粘贴到这里，支持一次多行"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn primary" id="doImpWords">导入生词</button></div></div>' +
+    '<div class="card"><h2 style="font-size:16px">导入语法练习</h2>' +
+      '<p style="font-size:13px;color:var(--ink-2);margin:8px 0">格式：<code>题干 | 选项A | 选项B | 选项C | 选项D | 答案(A-D) | 解析</code>，示例：</p>' +
+      '<div class="explain" style="white-space:pre-line">' + DATA.importExampleQuiz + '</div>' +
+      '<textarea id="impQuiz" rows="4" placeholder="粘贴到这里，导入后成为一组新练习"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn primary" id="doImpQuiz">导入练习</button></div></div>' +
+    '<div class="card"><h2 style="font-size:16px">数据管理</h2><div class="hr"></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+      '<button class="btn" id="expData"><svg class="ic"><use href="#i-dl"/></svg>导出数据 (JSON)</button>' +
+      '<button class="btn" style="border-color:var(--bad);color:var(--bad)" id="clearData"><svg class="ic"><use href="#i-trash"/></svg>清空全部数据</button>' +
+      '</div><p style="font-size:12px;color:var(--ink-3);margin-top:10px">清空后恢复初始示例内容，不可撤销，请先导出备份。</p></div>';
+}
+
+/* ---------- 弹窗 ---------- */
+function modal(title, body, actions) {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = '<div class="modal-mask" id="mmask"><div class="modal" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+    '<h3>' + title + '</h3><p>' + body + '</p><div class="acts">' + actions + '</div></div></div>';
+  document.getElementById('mmask').addEventListener('click', e => { if (e.target.id === 'mmask') closeModal(); });
+  const f = root.querySelector('button, input, textarea'); if (f) f.focus();
+}
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+/* ---------- 单词详情 + 一键练习（收集本点词进入） ---------- */
+let wordDrill = null; // {wid, qs:[{stem,opts,ans,why}], cur, sel, result[], done}
+function wShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function wSimWords(w) { return (w.sim || []).map(s => String(s).trim().split(/\s+/)[0]).filter(Boolean); }
+function openWordDetail(wid) {
+  const w = DATA.words.find(x => x.id === wid);
+  if (!w) return;
+  wordDrill = null;
+  const c = cardById(wid) || { mastery: 0, lit: false };
+  const unit = state.items.find(i => i.id === w.unit);
+  const kpEx = unit && unit.ptEx ? (unit.ptEx[w.kp] || '') : '';
+  const tags = ['生疏', '眼熟', '已掌握'];
+  const uc = UNIT_COLORS[w.unit] || 'var(--accent)';
+  const hasBoost = unit && unit.boost && unit.boost.some(q => q.point === w.kp);
+  const root = document.getElementById('modal-root');
+  root.innerHTML = '<div class="modal-mask" id="mmask"><div class="wdlg" role="dialog" aria-modal="true">' +
+    '<div class="wdlg-h" style="border-top:3px solid ' + uc + '">' +
+      '<svg class="wart" style="color:' + uc + '"><use href="#' + (w.art || 'i-cards') + '"/></svg>' +
+      '<div style="flex:1"><div class="big-w">' + w.front + ' <span style="font-size:14px;color:var(--ink-3);font-family:var(--sans)">' + w.ipa + '</span></div>' +
+      '<div style="font-size:13px;color:var(--ink-2);margin-top:4px">' + w.back + ' · ' + unitTitle(w.unit) + '</div></div>' +
+      '<span class="tag ' + (c.mastery === 2 ? 'ok' : c.mastery === 1 ? '' : 'acc') + '">' + tags[c.mastery] + '</span>' +
+    '</div>' +
+    '<div class="wdlg-b">' +
+      '<div class="wdlg-sec"><h4>中文含义</h4><div style="font-size:15px">' + w.back + '</div><div class="m" style="font-size:12px;color:var(--ink-3);margin-top:4px">' + w.example + '</div></div>' +
+      '<div class="wdlg-sec"><h4>不同形式</h4><div>' + (w.forms || []).map(f => '<span class="chip">' + f + '</span>').join('') + '</div></div>' +
+      '<div class="wdlg-sec"><h4>固定搭配</h4><div>' + (w.coll || []).map(x => '<div style="font-size:13px;margin-bottom:4px">· ' + x + '</div>').join('') + '</div></div>' +
+      '<div class="wdlg-sec"><h4>相似单词</h4><div>' + (w.sim || []).map(x => '<div style="font-size:13px;margin-bottom:4px">· ' + x + '</div>').join('') + '</div></div>' +
+      '<div class="wdlg-sec"><h4>关联知识点</h4><div class="explain" style="margin:0"><b>' + w.kp + '</b>' + (kpEx ? '：' + kpEx : '') + '</div></div>' +
+    '</div>' +
+    '<div class="wdlg-f"><button class="btn primary" data-wd-start>一键练习单词 <svg class="ic"><use href="#i-right"/></svg></button>' +
+      (hasBoost ? '<button class="btn accent" data-wd-kp>练这个知识点</button>' : '') +
+      '<button class="btn ghost" data-wd-close>关闭</button></div>' +
+    '</div></div>';
+  document.getElementById('mmask').addEventListener('click', e => { if (e.target.id === 'mmask') closeModal(); });
+  root.querySelector('[data-wd-start]').addEventListener('click', () => startWordDrill(wid));
+  const kb = root.querySelector('[data-wd-kp]');
+  if (kb) kb.addEventListener('click', () => { closeModal(); startBoostQuiz(w.unit, w.kp); });
+  root.querySelector('[data-wd-close]').addEventListener('click', closeModal);
+}
+function buildWordQs(w) {
+  const pool = DATA.words.filter(x => x.id !== w.id);
+  const qs = [];
+  const backs = wShuffle(pool.map(x => x.back)).slice(0, 3);
+  let opts = wShuffle([w.back].concat(backs));
+  qs.push({ stem: '单词 “' + w.front + '” 的中文含义是？', opts, ans: opts.indexOf(w.back), why: '「' + w.front + '」' + w.back + '。例句：' + w.example });
+  const coll = (w.coll && w.coll[0]) || '';
+  const blanked = coll.replace(w.front, '___');
+  const sims = wSimWords(w);
+  let dis = wShuffle(sims.concat(pool.map(x => x.front))).filter(x => x !== w.front).slice(0, 3);
+  opts = wShuffle([w.front].concat(dis));
+  qs.push({ stem: '补全固定搭配：“' + blanked + '”', opts, ans: opts.indexOf(w.front), why: '完整搭配：' + coll });
+  dis = wShuffle(sims.concat(pool.map(x => x.front))).filter(x => x !== w.front).slice(0, 3);
+  opts = wShuffle([w.front].concat(dis));
+  qs.push({ stem: '“' + w.back + '” 对应哪个单词？（注意与形近/义近词区分）', opts, ans: opts.indexOf(w.front), why: '正确答案 ' + w.front + '。' + (w.sim && w.sim.length ? '辨析：' + w.sim.join('；') : '') });
+  return qs;
+}
+function startWordDrill(wid) {
+  const w = DATA.words.find(x => x.id === wid); if (!w) return;
+  wordDrill = { wid, qs: buildWordQs(w), cur: 0, sel: undefined, result: [], done: false };
+  renderWordDrill();
+}
+function bindDrillCommon() {
+  const root = document.getElementById('modal-root');
+  const mask = root.querySelector('#mmask');
+  if (mask) mask.addEventListener('click', e => { if (e.target.id === 'mmask') { closeModal(); wordDrill = null; } });
+  const c = root.querySelector('[data-wd-close]');
+  if (c) c.addEventListener('click', () => { closeModal(); wordDrill = null; });
+}
+function renderWordDrill() {
+  const d = wordDrill, root = document.getElementById('modal-root');
+  if (!d || !root) return;
+  const w = DATA.words.find(x => x.id === d.wid);
+  const uc = UNIT_COLORS[w.unit] || 'var(--accent)';
+  if (d.done) {
+    const right = d.result.filter(Boolean).length;
+    root.innerHTML = '<div class="modal-mask" id="mmask"><div class="wdlg" role="dialog">' +
+      '<div class="wdlg-h" style="border-top:3px solid ' + uc + '"><div style="flex:1"><div class="big-w" style="font-size:22px">练习完成 · ' + w.front + '</div></div></div>' +
+      '<div class="wdlg-b" style="text-align:center;padding:32px 26px">' +
+        '<div style="font-family:var(--serif);font-size:46px">' + right + ' <span style="font-size:20px;color:var(--ink-3)">/ ' + d.qs.length + '</span></div>' +
+        '<div class="m" style="color:var(--ink-2);margin-top:6px">' + (right === d.qs.length ? '全对，这个词你已经掌握，收集卡已点亮！' : right >= 2 ? '不错，收集卡已点亮，忘记的再看一遍详情。' : '再多练几遍，先看详情里的搭配和辨析。') + '</div>' +
+      '</div><div class="wdlg-f"><button class="btn primary" data-wd-back>返回单词详情</button><button class="btn ghost" data-wd-close>关闭</button></div></div></div>';
+    bindDrillCommon();
+    root.querySelector('[data-wd-back]').addEventListener('click', () => openWordDetail(d.wid));
+    return;
+  }
+  const q = d.qs[d.cur], committed = d.result[d.cur] !== undefined, letter = ['A', 'B', 'C', 'D'];
+  root.innerHTML = '<div class="modal-mask" id="mmask"><div class="wdlg" role="dialog">' +
+    '<div class="wdlg-h" style="border-top:3px solid ' + uc + '"><div style="flex:1"><div class="big-w" style="font-size:20px">一键练习 · ' + w.front + '</div>' +
+      '<div style="font-size:12px;color:var(--ink-3)">第 ' + (d.cur + 1) + ' / ' + d.qs.length + ' 题</div></div></div>' +
+    '<div class="wdlg-b">' +
+      '<div class="progress" style="margin-bottom:16px"><i style="width:' + Math.round(d.cur / d.qs.length * 100) + '%"></i></div>' +
+      '<p style="font-size:15px;line-height:1.8;margin-bottom:14px">' + q.stem + '</p>' +
+      q.opts.map((o, oi) => {
+        let cls = 'opt', mark = '';
+        if (committed) { if (oi === q.ans) { cls += ' right'; mark = '<svg class="ic" style="color:var(--ok)"><use href="#i-check"/></svg>'; } else if (oi === d.sel) { cls += ' wrong'; mark = '<svg class="ic" style="color:var(--bad)"><use href="#i-x"/></svg>'; } }
+        else if (d.sel === oi) cls += ' sel';
+        return '<button class="' + cls + '" data-wd-pick="' + oi + '"><span class="key">' + letter[oi] + '</span><span style="flex:1">' + o + '</span>' + mark + '</button>';
+      }).join('') +
+      (committed
+        ? '<div class="explain"><b style="color:' + (d.sel === q.ans ? 'var(--ok)' : 'var(--bad)') + '">' + (d.sel === q.ans ? '回答正确。' : '正确答案是 ' + letter[q.ans] + '。') + '</b> ' + q.why + '</div>' +
+          '<button class="btn primary" data-wd-next>' + (d.cur + 1 === d.qs.length ? '完成' : '下一题') + '</button>'
+        : (d.sel !== undefined ? '<button class="btn primary" data-wd-commit>确认答案</button>' : '<div class="kbd-hint">点击选项作答</div>')) +
+    '</div><div class="wdlg-f"><button class="btn ghost" data-wd-close>退出练习</button></div></div></div>';
+  bindDrillCommon();
+  root.querySelectorAll('[data-wd-pick]').forEach(el => el.addEventListener('click', () => {
+    if (committed) return;
+    const oi = +el.dataset.wdPick; d.sel = d.sel === oi ? undefined : oi; renderWordDrill();
+  }));
+  const cb = root.querySelector('[data-wd-commit]');
+  if (cb) cb.addEventListener('click', () => { if (d.sel === undefined || committed) return; d.result[d.cur] = d.sel === q.ans; renderWordDrill(); });
+  const nb = root.querySelector('[data-wd-next]');
+  if (nb) nb.addEventListener('click', () => { if (d.cur + 1 < d.qs.length) { d.cur++; d.sel = undefined; renderWordDrill(); } else finishWordDrill(); });
+}
+function finishWordDrill() {
+  const d = wordDrill; if (!d) return;
+  const right = d.result.filter(Boolean).length;
+  const c = cardById(d.wid);
+  if (c && right >= 2) {
+    const prev = c.mastery;
+    if (c.mastery < 1) c.mastery = 1;
+    c.lit = true;
+    if (c.reps < 2) c.reps = 2;
+    c.dueAt = todayKey(new Date(Date.now() + INTERVALS[Math.min(c.reps, INTERVALS.length - 1)] * DAY_MS));
+    afterMasteryChange(c, prev);
+  }
+  saveState();
+  d.done = true; renderWordDrill();
+}
+
+/* ============================================================
+   EVENTS 区 —— 路由与交互
+   ============================================================ */
+function render() {
+  ensurePlan();
+  const h = location.hash.replace('#', '') || 'home';
+  let route = h.split('/')[0], arg = h.split('/')[1];
+  nav(route);
+  let html = '', loading = true;
+  switch (route) {
+    case 'home': html = viewHome(); break;
+    case 'library': html = viewLibrary(); break;
+    case 'quiz': html = viewQuiz(arg); break;
+    case 'review': html = viewReview(); break;
+    case 'cards': html = viewCards(); break;
+    case 'collect': html = viewCollect(); break;
+    case 'stats': html = viewStats(); break;
+    case 'settings': html = viewSettings(); break;
+    default: html = '<div class="empty">页面不存在，<a href="#home" style="text-decoration:underline">回首页</a></div>'; route = 'home';
+  }
+  // 模拟极短加载态（首屏骨架），数据渲染瞬时完成后移除
+  if (loading) {
+    $main.innerHTML = '<div class="loading"><span class="spin"></span>加载中…</div>';
+    setTimeout(() => { $main.innerHTML = html; bindEvents(route); window.scrollTo(0, 0); }, 60);
+  }
+}
+function bindEvents(route) {
+  // 通用：点击跳转
+  $main.querySelectorAll('[data-task]').forEach(el => {
+    const fn = () => {
+      const k = el.dataset.task;
+      if (autoDone(k)) { toast('这一项已经完成了'); return; }
+      state.plan.manual[k] = !state.plan.manual[k];
+      updateStreak();
+      if (allTasksDone() && state.streak.days.includes(todayKey())) toast('今日打卡成功，连续 ' + currentStreak() + ' 天');
+      saveState(); render();
+    };
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+  });
+
+  if (route === 'quiz') {
+    $main.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => pick(+el.dataset.pick)));
+    $main.querySelectorAll('[data-commit]').forEach(el => el.addEventListener('click', commitAnswer));
+    $main.querySelectorAll('[data-next]').forEach(el => el.addEventListener('click', nextQ));
+    $main.querySelectorAll('[data-jump]').forEach(el => el.addEventListener('click', () => {
+      const qi = +el.dataset.jump;
+      if (quiz.result[qi] !== undefined) { quiz.cur = qi; render(); }
+    }));
+  }
+  if (route === 'cards') {
+    const s = document.getElementById('startCards');
+    if (s) s.addEventListener('click', () => {
+      const today = todayKey();
+      const due = state.cards.filter(c => c.reps === 0 || c.dueAt <= today);
+      cardSession = { list: due, i: 0, flipped: false };
+      render();
+    });
+    const b = document.getElementById('browseCards');
+    if (b) b.addEventListener('click', () => toast('全部词卡在下方列表，点击"开始复习"进入翻卡模式'));
+    const f = document.getElementById('flipCard');
+    if (f) f.addEventListener('click', () => { cardSession.flipped = true; render(); });
+    const q = document.getElementById('quitCards');
+    if (q) q.addEventListener('click', () => { cardSession = null; render(); });
+    $main.querySelectorAll('[data-rate]').forEach(el => el.addEventListener('click', () => rateCard(+el.dataset.rate)));
+    // 手动切换掌握度：点标签循环 生疏 → 眼熟 → 已掌握，纠正常见的按错
+    $main.querySelectorAll('[data-cycle]').forEach(el => el.addEventListener('click', () => {
+      const c = state.cards.find(x => x.id === el.dataset.cycle);
+      if (!c) return;
+      const prevM = c.mastery;
+      c.mastery = (c.mastery + 1) % 3;
+      c.reps = [0, 2, 5][c.mastery]; // 与自动评分档位对齐
+      c.dueAt = todayKey(new Date(Date.now() + INTERVALS[Math.min(c.reps, INTERVALS.length - 1)] * DAY_MS));
+      saveState();
+      toast('「' + c.front + '」已切换为' + ['生疏', '眼熟', '已掌握'][c.mastery]);
+      afterMasteryChange(c, prevM);
+      render();
+    }));
+    // 收集本：点单词卡 → 打开单词详情（形式/搭配/近义词/知识点 + 一键练习）
+    $main.querySelectorAll('[data-word]').forEach(el => el.addEventListener('click', () => openWordDetail(el.dataset.word)));
+  }
+  if (route === 'settings') {
+    const w = document.getElementById('doImpWords');
+    if (w) w.addEventListener('click', importWords);
+    const qz = document.getElementById('doImpQuiz');
+    if (qz) qz.addEventListener('click', importQuiz);
+    const ex = document.getElementById('expData');
+    if (ex) ex.addEventListener('click', exportData);
+    const cl = document.getElementById('clearData');
+    if (cl) cl.addEventListener('click', () => {
+      modal('确认清空全部数据？', '所有练习记录、错题、词卡与打卡记录都会被删除并恢复初始示例内容，此操作不可撤销。',
+        '<button class="btn" onclick="closeModal()">取消</button><button class="btn" style="border-color:var(--bad);color:var(--bad)" id="okClear">确认清空</button>');
+      setTimeout(() => document.getElementById('okClear').addEventListener('click', () => {
+        closeModal();
+        state = seedState(); saveState(); cardSession = null; quiz = null;
+        toast('已恢复初始内容'); render();
+      }), 0);
+    });
+  }
+}
+
+/* 练习：选择 → 确认（防误触） → 翻题 / 提交 */
+function pick(oi) {
+  if (!quiz || quiz.result[quiz.cur] !== undefined) return;
+  if (quiz.sel[quiz.cur] === oi) { quiz.sel[quiz.cur] = undefined; } // 再点一次取消选择
+  else quiz.sel[quiz.cur] = oi;
+  render();
+}
+function commitAnswer() {
+  if (!quiz || quiz.done || quiz.result[quiz.cur] !== undefined || quiz.sel[quiz.cur] === undefined) return;
+  const it = state.items.find(i => i.id === quiz.itemId);
+  ensureQuizList(it);
+  const entry = quiz.list[quiz.cur], q = entry.q, qid = entry.qid;
+  const oi = quiz.sel[quiz.cur];
+  quiz.result[quiz.cur] = oi === q.ans;
+  if (oi !== q.ans) {
+    // boost 题不进错题本（qid 为 -1），只当场讲解析
+    if (qid >= 0) {
+      const exist = state.mistakes.find(m => m.itemId === it.id && m.qid === qid && m.status === 'open');
+      if (exist) { exist.count++; exist.lastAt = todayKey(); }
+      else state.mistakes.push({ itemId: it.id, qid, mine: oi, ans: q.ans, count: 1, status: 'open', lastAt: todayKey(), qtag: it.tags });
+    }
+  } else if (qid >= 0) {
+    // 错题重练答对 → 移入已掌握
+    const exist = state.mistakes.find(m => m.itemId === it.id && m.qid === qid && m.status === 'open');
+    if (exist && quiz.mode === 'mistake') exist.status = 'mastered';
+  }
+  saveState();
+  render();
+}
+function nextQ() {
+  const it = state.items.find(i => i.id === quiz.itemId);
+  ensureQuizList(it);
+  if (quiz.result[quiz.cur] === undefined) { commitAnswer(); return; } // 未确认时 Enter 先确认
+  if (quiz.cur + 1 < quiz.list.length) { quiz.cur++; render(); }
+  else {
+    const score = quiz.result.filter(Boolean).length;
+    state.attempts.push({ id: 'a' + Date.now(), itemId: it.id, at: todayKey(), score, total: quiz.list.length, boost: quiz.mode === 'boost' });
+    quiz.done = true;
+    quiz.boostPts = quizBoostPts(it.id); // 供完成页展示举一反三范围
+    // 举一反三全对 → 覆盖考点下的待复习错题标记已掌握（知识点从复盘页消失）
+    if (quiz.mode === 'boost' && quiz.result.length === quiz.list.length && quiz.result.every(Boolean)) {
+      const ptsArr = it.pts || [];
+      const covered = {};
+      quiz.list.forEach(e => { if (e.q && e.q.point) covered[e.q.point] = true; });
+      let n = 0;
+      state.mistakes.forEach(m => {
+        if (m.itemId === it.id && m.status === 'open' && covered[ptsArr[m.qid]]) { m.status = 'mastered'; n++; }
+      });
+      if (n) toast('已掌握 ' + n + ' 道错题，对应知识点已从复盘页移出');
+    }
+    updateStreak();
+    practiceLitReward(it); // 练习奖励：点亮一张收集卡
+    if (allTasksDone()) toast('今日打卡成功，连续 ' + currentStreak() + ' 天');
+    saveState();
+    render();
+  }
+}
+function jumpTo(qi) { if (quiz && quiz.result[qi] !== undefined) { quiz.cur = qi; render(); } }
+
+/* 卡片评分 */
+function rateCard(m) {
+  const c = cardSession.list[cardSession.i];
+  const prevM = c.mastery;
+  if (m === 0) { c.reps = Math.max(0, c.reps - 1); c.mastery = 0; }
+  else { c.reps = c.reps + (m === 2 ? 2 : 1); c.mastery = c.reps >= 5 ? 2 : c.reps >= 2 ? 1 : 0; }
+  c.dueAt = todayKey(new Date(Date.now() + INTERVALS[Math.min(c.reps, INTERVALS.length - 1)] * DAY_MS));
+  state.reviews.push({ at: todayKey(), cid: c.id });
+  cardSession.i++; cardSession.flipped = false;
+  updateStreak();
+  afterMasteryChange(c, prevM);
+  if (allTasksDone() && !state.plan.stamped) { state.plan.stamped = true; toast('今日打卡成功，连续 ' + currentStreak() + ' 天'); }
+  saveState(); render();
+}
+
+/* 导入：生词 */
+function importWords() {
+  const txt = document.getElementById('impWords').value.trim();
+  if (!txt) { toast('请先粘贴内容'); return; }
+  const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
+  const errs = [], ok = [];
+  lines.forEach((line, i) => {
+    const parts = line.split('|').map(p => p.trim());
+    if (parts.length !== 4 || !parts[0] || !parts[2]) { errs.push('第 ' + (i + 1) + ' 行格式错误（需要 4 段，用 | 分隔）'); return; }
+    if (state.cards.some(c => c.front.toLowerCase() === parts[0].toLowerCase())) { errs.push('第 ' + (i + 1) + ' 行：' + parts[0] + ' 已存在'); return; }
+    ok.push({ id: 'w' + Date.now() + '_' + i, front: parts[0], ipa: parts[1], back: parts[2], example: parts[3], mastery: 0, reps: 0, dueAt: todayKey() });
+  });
+  if (ok.length) state.cards = state.cards.concat(ok);
+  saveState();
+  viewSettingsRender(ok.length ? { ok: true, text: '成功导入 ' + ok.length + ' 张生词卡' + (errs.length ? '；另有问题：' + errs.join('；') : '') } : { ok: false, text: errs.join('；') || '没有可导入的内容' });
+}
+/* 导入：语法练习 */
+function importQuiz() {
+  const txt = document.getElementById('impQuiz').value.trim();
+  if (!txt) { toast('请先粘贴内容'); return; }
+  const lines = txt.split('\n').map(l => l.trim()).filter(Boolean);
+  const errs = [], qs = [];
+  const L = ['A', 'B', 'C', 'D'];
+  lines.forEach((line, i) => {
+    const p = line.split('|').map(s => s.trim());
+    if (p.length !== 7) { errs.push('第 ' + (i + 1) + ' 行：需要 7 段（题干|A|B|C|D|答案|解析）'); return; }
+    const ai = L.indexOf(p[5].toUpperCase());
+    if (ai < 0 || ai > 3) { errs.push('第 ' + (i + 1) + ' 行：答案须为 A/B/C/D'); return; }
+    if (p.slice(1, 5).some(o => !o)) { errs.push('第 ' + (i + 1) + ' 行：存在空选项'); return; }
+    qs.push({ stem: p[0], opts: p.slice(1, 5), ans: ai, why: p[6] });
+  });
+  if (qs.length) {
+    state.items.push({ id: 'u' + Date.now(), kind: 'grammar', title: '导入练习 · ' + todayKey(), diff: '自定', tags: ['导入'], est: qs.length, qs });
+  }
+  saveState();
+  viewSettingsRender(qs.length ? { ok: true, text: '成功导入 ' + qs.length + ' 道题，已生成新练习单元' + (errs.length ? '；另有问题：' + errs.join('；') : '') } : { ok: false, text: errs.join('；') });
+}
+function viewSettingsRender(msg) { location.hash = 'settings'; render(); setTimeout(() => { $main.innerHTML = viewSettings(msg); bindEvents('settings'); }, 80); }
+
+function exportData() {
+  try {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'study-workbench-' + todayKey() + '.json';
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('已导出 JSON 备份');
+  } catch (e) { toast('导出失败：' + e.message); }
+}
+
+/* 全局键盘 */
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
+  if (e.key === 'Escape') { closeModal(); return; }
+  const route = (location.hash.replace('#', '') || 'home').split('/')[0];
+  if (route === 'quiz' && quiz && !quiz.done) {
+    if (['1', '2', '3', '4'].includes(e.key)) { pick(+e.key - 1); return; }
+    if (e.key === 'Enter') { nextQ(); return; } // 未确认先确认，已确认翻下一题
+    if (e.key === 'ArrowRight') { if (quiz.result[quiz.cur] !== undefined) nextQ(); return; }
+    if (e.key === 'ArrowLeft') { for (let i = quiz.cur - 1; i >= 0; i--) if (quiz.result[i] !== undefined) { jumpTo(i); break; } return; }
+  }
+  if (route === 'cards' && cardSession) {
+    if (e.key === ' ') { e.preventDefault(); if (!cardSession.flipped) { cardSession.flipped = true; render(); } return; }
+    if (cardSession.flipped && ['1', '2', '3'].includes(e.key)) { rateCard(+e.key - 1); return; }
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace('#', '');
+  if (!h.startsWith('quiz/')) quiz = null;
+  render();
+});
+render();
+</script>
+</body>
+</html>

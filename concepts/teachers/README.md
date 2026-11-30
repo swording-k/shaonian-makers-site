@@ -34,7 +34,7 @@
 |---|---|
 | 预览页（本机双击即可） | `concepts/teachers/index.html` |
 | 网页用人物卡 900×1349 | `concepts/teachers/assets/card-01.jpg`（宝剑）/ `card-02.jpg`（西西）/ `card-03.jpg`（小许） |
-| 单人成图 1200×1800 + 3600×5400 + 三联 2400×1200 + 留档 | 项目根目录 `三日线下营/讲师海报_v3/` |
+| 单人成图 1200×1800 + 3600×5400 + 三联 2400×1200 + 留档 | `品牌物料/06_讲师海报/当前_v7/` |
 | 人物原照 | `concepts/teachers/assets/teacher-01/02/03.jpg` |
 | 更早的遮罩合成稿（弃用） | `concepts/teachers/assets/_old/` |
 | 讲师填表 | `docs/讲师信息填写表.md` |
