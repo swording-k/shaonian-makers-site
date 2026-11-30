@@ -1,0 +1,128 @@
+{
+  "id": "camp-2026-11-28",
+  "title": "11 月 28 日 · 青少年 AI 一日营",
+  "date": "2026年11月28日",
+  "cover": "./assets/events/camp-2026-11-28/photo-01.jpg",
+  "summary": "孩子们用一天时间，把自己的点子做成一件能点开、能玩、能讲清楚的 AI 作品。",
+  "body": "上午从「AI 能做什么、不能做什么」开始，把想法拆成能做的小项目；下午自己写提示词、改代码、反复试跑，直到作品能打开、按钮有反应。\n\n现场作品里既有赛车游戏、互动网页，也有自己的小工具。每个孩子都带走了自己的作品和一份创作天赋报告。",
+  "channelsUrl": "https://weixin.qq.com/sph/A1JONJyCYA",
+  "articleUrl": "",
+  "photos": [
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-01.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-02.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-03.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-04.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-05.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 1200
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-06.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-07.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-08.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-09.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-10.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-11.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-28/photo-12.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 1200
+    }
+  ],
+  "works": [
+    {
+      "id": "w01",
+      "author": "彭一一",
+      "title": "每日英练",
+      "cover": "./works/camp-2026-11-28/w01/cover.jpg",
+      "url": "./works/camp-2026-11-28/w01/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w02",
+      "author": "龚博武",
+      "title": "侏罗纪斗兽场",
+      "cover": "./works/camp-2026-11-28/w02/cover.jpg",
+      "url": "./works/camp-2026-11-28/w02/index.html",
+      "kind": "html",
+      "note": ""
+    },
+    {
+      "id": "w03",
+      "author": "谢知益",
+      "title": "植物大战僵尸 融合版",
+      "cover": "./works/camp-2026-11-28/w03/cover.jpg",
+      "url": "./works/camp-2026-11-28/w03/index.html",
+      "kind": "zip",
+      "note": ""
+    },
+    {
+      "id": "w04",
+      "author": "澳尼",
+      "title": "植物大战僵尸",
+      "cover": "./works/camp-2026-11-28/w04/cover.jpg",
+      "url": "./works/camp-2026-11-28/w04/index.html",
+      "kind": "html",
+      "note": ""
+    }
+  ],
+  "sections": [
+    "video",
+    "text",
+    "works",
+    "photos"
+  ]
+}

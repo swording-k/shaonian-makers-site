@@ -1338,6 +1338,13 @@ body.is-recap .event-detail-summary { max-width: 52ch; }
   opacity: 0.86;
 }
 
+/* 竖版 / 方版封面：完整显示，不裁标题（16:9 框里两侧留深色边） */
+.event-video-card.is-contain img {
+  object-fit: contain;
+  background: #10151f;
+  opacity: 0.9;
+}
+
 .event-video-card::after {
   content: '';
   position: absolute;
@@ -1383,14 +1390,23 @@ body.is-recap .event-detail-summary { max-width: 52ch; }
   .event-video-meta { left: 16px; bottom: 14px; }
 }
 
+/* 照片墙：三列瀑布流（JS 按高度贪心分配，避免 CSS columns 末尾留大片空白） */
 .event-gallery {
   margin-top: 42px;
-  columns: 3;
-  column-gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.event-gallery-col {
+  display: grid;
+  gap: 14px;
+  align-content: start;
 }
 
 .event-gallery figure {
-  margin: 0 0 14px;
+  margin: 0;
   break-inside: avoid;
   border-radius: 14px;
   background: var(--surface-2);
@@ -1450,12 +1466,118 @@ body.is-recap .event-detail-summary { max-width: 52ch; }
 
 .event-lightbox-close:hover { background: rgba(255, 255, 255, 0.28); }
 
+/* 区块小标题 + 孩子的作品墙 */
+.event-section-head {
+  margin-top: 48px;
+  margin-bottom: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.event-section-kicker {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+
+.event-section-head h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.event-section-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 1rem;
+  max-width: 56ch;
+  line-height: 1.6;
+}
+
+.event-works-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.event-work {
+  display: grid;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.event-work-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #10151f;
+  border: 1px solid var(--surface-2);
+}
+
+.event-work-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  transition: transform 0.3s ease;
+}
+
+.event-work:hover .event-work-shot img { transform: scale(1.03); }
+
+.event-work-shot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 10, 16, 0) 50%, rgba(8, 10, 16, 0.6));
+}
+
+.event-work-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--cobalt);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.event-work:hover .event-work-play { background: var(--signal); }
+
+.event-work-meta {
+  display: grid;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.event-work-meta strong {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.event-work-meta small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 @media (max-width: 900px) {
-  .event-gallery { columns: 2; }
+  .event-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-works-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 560px) {
-  .event-gallery { columns: 1; }
+  .event-gallery { grid-template-columns: minmax(0, 1fr); }
+  .event-works-grid { grid-template-columns: 1fr; }
 }
 
 .camp-step {
@@ -1664,8 +1786,12 @@ button.program-row:hover, button.program-row.is-active { background:var(--surfac
 }
 
 /* Brand mark in the empty middle of the hero: particles (default) or glass, drawn by components/hero-object.
-   Desktop layout only; the mobile hero fills that space with the composer. translate is used instead of
-   transform so the scroll fade on .hero-object (GSAP sets transform) keeps it centred. */
+   Desktop layout only; the mobile hero fills that space with the composer.
+   Centring is done in layout (negative margins), NOT with the CSS `translate` property: when the GSAP scroll
+   fade first renders it rewrites individual translate/rotate/scale into its own transform, and it only maps
+   `translate:-50%` back to a percent when round(offsetWidth/2) === round(-matrixX). With 26vw widths that
+   check fails for about half of all window widths (e.g. 1280px → 332.8px), the y offset is then treated as
+   plain pixels and the fromTo's `y: 0` drops the mark by half its height once you scroll back to the top. */
 .hero-object { --hero-object-size:clamp(150px,44vw,210px); display:none; }
 /* 粒子包 729 KB，要等 load 之后才取；先显示静态品牌图，粒子就绪后淡出，
    避免首屏那块空一片、等几秒才出现。 */
@@ -1723,6 +1849,13 @@ button.program-row:hover, button.program-row.is-active { background:var(--surfac
 .community-highlight strong { font-size:clamp(4rem,8vw,7rem); line-height:1; letter-spacing:-.07em; color:#244db3; }
 .community-highlight strong span { font-size:.5em; }
 .community-highlight p:not(.course-kicker) { margin-top:14px; color:#627089; line-height:1.8; }
+.course-poster { margin:0; border-bottom:1px solid #e4ebf6; background:#f6f8fc; }
+.course-poster img { display:block; width:100%; height:auto; }
+.poster-pair { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,2vw,28px); padding:clamp(22px,3.4vw,48px) clamp(28px,5vw,72px); }
+.poster-pair img { width:100%; height:auto; display:block; border-radius:14px; box-shadow:0 18px 44px rgba(11,32,73,.14); }
+@media (max-width:720px) { .poster-pair { grid-template-columns:1fr; } }
+.course-poster figcaption { padding:14px clamp(28px,5vw,72px) 22px; font-size:.92rem; color:#627089; line-height:1.8; }
+
 @media(max-width:767px) { .course-intro,.community-highlight { grid-template-columns:1fr; gap:28px; } .course-section-head { display:block; } .course-section-head > p { margin-top:12px; } .lesson-grid,.module-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .lesson-grid > div,.module-grid > div { padding:18px; } }
 @media(max-width:420px) { .lesson-grid,.module-grid { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .lesson-grid > div,.module-grid > div { transition:none; } }
@@ -1886,9 +2019,22 @@ html.course-dialog-open { overflow: hidden; }
   .mentor-card img { transition: none; }
 }
 
-.course-poster { margin:0; border-bottom:1px solid #e4ebf6; background:#f6f8fc; }
-.poster-pair { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,2vw,28px); padding:clamp(22px,3.4vw,48px) clamp(28px,5vw,72px); }
-.poster-pair img { width:100%; height:auto; display:block; border-radius:14px; box-shadow:0 18px 44px rgba(11,32,73,.14); }
-@media (max-width:720px) { .poster-pair { grid-template-columns:1fr; } }
-.course-poster img { display:block; width:100%; height:auto; }
-.course-poster figcaption { padding:14px clamp(28px,5vw,72px) 22px; font-size:.92rem; color:#627089; line-height:1.8; }
+.event-video-card.is-bare {
+  background: #f1f0ec;
+  aspect-ratio: auto;
+  min-height: 220px;
+}
+.event-video-card.is-bare::after { content: none; }
+.event-video-card.is-bare .event-video-play {
+  background: #111;
+  color: #fff;
+}
+.event-video-card.is-bare .event-video-meta strong,
+.event-video-card.is-bare .event-video-meta span {
+  color: #111;
+}
+.event-gallery-empty {
+  margin: 1.5rem 0 0;
+  color: #6b6b66;
+  font-size: 0.95rem;
+}

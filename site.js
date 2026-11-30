@@ -249,6 +249,15 @@
     near.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
     past.sort((a, b) => (b.end || 0) - (a.end || 0));
 
+    /* 往期回顾按日期倒序（新的在前）。数据里的 date 是「2026年11月29日」，
+       没有 start/end，所以单独取年月日排序，避免依赖 JSON 里的数组顺序。 */
+    const historyKey = (item) => {
+      const guess = String(item.date || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/)
+        || String(item.id || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      return guess ? `${guess[1]}${String(guess[2]).padStart(2, '0')}${String(guess[3]).padStart(2, '0')}` : '';
+    };
+    history.sort((a, b) => historyKey(b).localeCompare(historyKey(a)));
+
     el('upcoming').replaceChildren(...(near.length
       ? near.map(eventCard)
       : [emptyNotice('近期暂无公开场次，新一期排期会在这里和公众号同步。')]));

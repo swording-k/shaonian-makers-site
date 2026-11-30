@@ -93,12 +93,20 @@
     link.href = channels;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    if (!poster) link.classList.add('is-bare');
     if (poster) {
       const image = document.createElement('img');
       image.src = poster;
       image.alt = '';
       image.loading = 'eager';
       image.decoding = 'sync';
+      /* 封面不是宽幅（竖版海报、手机截图）时按完整显示，别让 16:9 把标题裁掉。 */
+      const widen = () => {
+        const ratio = image.naturalWidth / image.naturalHeight;
+        if (ratio && ratio < 1.5) link.classList.add('is-contain');
+      };
+      if (image.complete) widen();
+      else image.addEventListener('load', widen, { once: true });
       link.append(image);
     }
     const play = document.createElement('span');
@@ -114,32 +122,192 @@
     return poster;
   }
 
+  /* 照片墙：三列瀑布流。按 w/h 估算高度、每张放进当前最矮的一列，
+     这样最后一列不会像 CSS columns 那样留出一大片空白。 */
+  let galleryPhotos = [];
+  let galleryEvent = null;
+
+  function galleryColumnCount() {
+    const width = window.innerWidth;
+    if (width <= 560) return 1;
+    if (width <= 900) return 2;
+    return 3;
+  }
+
+  /* 按列高度分照片：保持时间顺序（每列是一段连续的照片），
+     用 DP 找让「最高一列」最矮的切分点——这样末尾不会留出一大块空白。
+     ratio = 高/宽，GAP 是 14px 列间距相对列宽的估算。 */
+  function packColumns(photos, count) {
+    const GAP = 0.035;
+    const n = photos.length;
+    const ratio = photos.map((photo) => (photo.w && photo.h ? photo.h / photo.w : 1.33) + GAP);
+    const prefix = [0];
+    for (let i = 0; i < n; i += 1) prefix.push(prefix[i] + ratio[i]);
+    const sum = (a, b) => prefix[b] - prefix[a];
+    const cols = Math.min(count, n);
+
+    const dp = Array.from({ length: cols + 1 }, () => new Array(n + 1).fill(Infinity));
+    const cut = Array.from({ length: cols + 1 }, () => new Array(n + 1).fill(0));
+    dp[0][0] = 0;
+    for (let k = 1; k <= cols; k += 1) {
+      for (let i = k; i <= n - (cols - k); i += 1) {
+        for (let j = k - 1; j < i; j += 1) {
+          const value = Math.max(dp[k - 1][j], sum(j, i));
+          if (value < dp[k][i] - 1e-9) {
+            dp[k][i] = value;
+            cut[k][i] = j;
+          }
+        }
+      }
+    }
+
+    const bounds = [];
+    let end = n;
+    for (let k = cols; k >= 1; k -= 1) {
+      const start = cut[k][end];
+      bounds.unshift([start, end]);
+      end = start;
+    }
+    return bounds.map(([start, stop]) => ({ items: photos.slice(start, stop) }));
+  }
+
+  function buildGallery(event) {
+    const gallery = el('event-gallery');
+    if (!gallery) return;
+    const count = galleryColumnCount();
+    const columns = packColumns(galleryPhotos, count).map((col) => {
+      const element = document.createElement('div');
+      element.className = 'event-gallery-col';
+      for (const photo of col.items) element.append(galleryFigure(event, photo));
+      return element;
+    });
+    gallery.replaceChildren(...columns);
+    gallery.dataset.columns = String(count);
+  }
+
+  function galleryFigure(event, photo) {
+    const figure = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = photo.src;
+    img.alt = photo.alt || `${event.title}现场照片`;
+    if (photo.w && photo.h) {
+      img.width = photo.w;
+      img.height = photo.h;
+      img.style.aspectRatio = `${photo.w} / ${photo.h}`; // 未下载完也占对形状，瀑布流才排得准
+    }
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('click', () => openLightbox(photo.src, img.alt));
+    figure.append(img);
+    return figure;
+  }
+
   function renderGallery(event, skipSrc = '') {
     const gallery = el('event-gallery');
     if (!gallery) return 0;
-    const photos = (Array.isArray(event.photos) ? event.photos : [])
+    galleryPhotos = (Array.isArray(event.photos) ? event.photos : [])
       .filter((photo) => photo.src !== skipSrc);
+    galleryEvent = event;
     gallery.replaceChildren();
-    gallery.hidden = !photos.length;
-    gallery.replaceChildren();
-    gallery.hidden = !photos.length;
-    for (const photo of photos) {
-      const figure = document.createElement('figure');
-      const img = document.createElement('img');
-      img.src = photo.src;
-      img.alt = photo.alt || `${event.title}现场照片`;
-      if (photo.w && photo.h) {
-        img.width = photo.w;
-        img.height = photo.h;
-      }
-      img.loading = 'eager';
-      img.decoding = 'sync';
-      img.fetchPriority = 'high';
-      img.addEventListener('click', () => openLightbox(photo.src, img.alt));
-      figure.append(img);
-      gallery.append(figure);
+    if (!galleryPhotos.length) {
+      const hint = document.createElement('p');
+      hint.className = 'event-gallery-empty';
+      hint.textContent = '现场照片整理中，稍后补充。';
+      gallery.hidden = false;
+      gallery.append(hint);
+      return 0;
     }
-    return photos.length;
+    gallery.hidden = false;
+    buildGallery(event);
+    return galleryPhotos.length;
+  }
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    const gallery = el('event-gallery');
+    if (!gallery || gallery.hidden || !galleryPhotos.length) return;
+    if (gallery.dataset.columns === String(galleryColumnCount())) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => buildGallery(galleryEvent || { title: '' }), 200);
+  });
+
+  /* 孩子的作品墙：每张卡是官网托管的作品（works/<场次>/wNN/），整卡点开新窗口直接玩。 */
+  function renderWorks(event) {
+    const works = Array.isArray(event.works) ? event.works.filter((w) => w && w.url) : [];
+    const box = el('event-works');
+    if (box) box.remove();
+    if (!works.length) return null;
+    const section = document.createElement('section');
+    section.className = 'event-works';
+    section.id = 'event-works';
+    section.setAttribute('aria-label', '孩子的作品');
+    const head = document.createElement('div');
+    head.className = 'event-section-head';
+    head.innerHTML = '<span class="event-section-kicker">孩子的作品</span>'
+      + '<h2>一天做出来的，点开就能玩</h2>'
+      + '<p>下面每一个都是当天孩子自己从零写出来的网页，我们把它原样放在官网上。点开就是孩子交付时的样子。</p>';
+    const grid = document.createElement('div');
+    grid.className = 'event-works-grid';
+    for (const work of works) {
+      const link = document.createElement('a');
+      link.className = 'event-work';
+      link.href = work.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      const shot = document.createElement('span');
+      shot.className = 'event-work-shot';
+      if (work.cover) {
+        const img = document.createElement('img');
+        img.src = work.cover;
+        img.alt = '';
+        img.loading = 'lazy';
+        shot.append(img);
+      }
+      const play = document.createElement('span');
+      play.className = 'event-work-play';
+      play.textContent = '点开玩';
+      shot.append(play);
+      const meta = document.createElement('span');
+      meta.className = 'event-work-meta';
+      const title = document.createElement('strong');
+      title.textContent = work.title || '未命名作品';
+      const author = document.createElement('small');
+      author.textContent = work.author ? `${work.author} 的作品` : '';
+      meta.append(title, author);
+      if (work.note) meta.dataset.note = work.note;
+      link.append(shot, meta);
+      grid.append(link);
+    }
+    section.append(head, grid);
+    return section;
+  }
+
+  /* 按 sections 顺序排列区块（每场可在 JSON 里自定义顺序），缺的不显示。 */
+  function renderSections(event, poster) {
+    const host = el('event-sections');
+    if (!host) return;
+    const blocks = {
+      video: el('event-video'),
+      text: el('event-detail-body'),
+      works: renderWorks(event),
+      photos: el('event-gallery'),
+    };
+    const order = Array.isArray(event.sections) && event.sections.length ? event.sections : ['video', 'text', 'photos'];
+    host.replaceChildren();
+    for (const name of order) {
+      const node = blocks[name];
+      if (!node) continue;
+      if (name === 'text' && !event.body) { node.hidden = true; continue; }
+      if (name === 'text') node.hidden = false;
+      if (name === 'photos') {
+        const head = document.createElement('div');
+        head.className = 'event-section-head';
+        head.innerHTML = '<span class="event-section-kicker">现场</span><h2>这一天，他们是这样度过的</h2>';
+        host.append(head);
+      }
+      host.append(node);
+    }
+    renderGallery(event, poster);
   }
 
   function render(event, real = false) {
@@ -162,7 +330,7 @@
 
     document.body.classList.add('is-recap');
     const poster = renderVideo(event);
-    renderGallery(event, poster);
+    renderSections(event, poster);
 
     const article = httpsUrl(event.articleUrl, 'mp.weixin.qq.com');
     const signup = !event.cancelled && !event.postponed && Date.now() < event.start ? httpsUrl(event.signupUrl) : '';
@@ -193,6 +361,17 @@
     } catch { return []; }
   }
 
+  /* 单场详情：data/events/<slug>.json（build-events-from-base.mjs 生成），
+     比首页索引多正文、作品和区块顺序；没有就退回索引里的精简版。 */
+  async function readDetail(slug) {
+    if (standalone) return null;
+    try {
+      const response = await fetch(`./data/events/${slug}.json`, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch { return null; }
+  }
+
   async function load() {
     const params = new URLSearchParams(location.search);
     const sample = params.get('sample');
@@ -210,7 +389,7 @@
     const past = await readPastEvents();
     const history = past.find((item) => item.id === slug);
     if (history) {
-      render(history, true);
+      render((await readDetail(slug)) || history, true);
       return;
     }
 

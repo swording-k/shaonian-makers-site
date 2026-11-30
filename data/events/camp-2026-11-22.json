@@ -1,0 +1,138 @@
+{
+  "id": "camp-2026-11-22",
+  "title": "第一期 · 11 月青少年 AI 线下一日营",
+  "date": "2026年11月22日",
+  "cover": "./assets/events/camp-2026-11-22/photo-15.jpg",
+  "summary": "我们的第一期。一天时间，孩子们第一次从「想法」走到一个真的能跑起来的作品。",
+  "body": "这是我们办的第一期一日营。上午从「AI 能做什么、不能做什么」开始，把想法拆成能做的小项目；下午孩子自己写提示词、改代码、反复试跑，直到作品能打开、按钮有反应。\n\n一天结束，每个孩子都带着自己的作品和一份创作天赋报告回家。",
+  "channelsUrl": "https://weixin.qq.com/sph/AwtVM1OP01",
+  "articleUrl": "",
+  "photos": [
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-01.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-02.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-03.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-04.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-05.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-06.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-07.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-08.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-09.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-10.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-11.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-12.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-13.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-14.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-15.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-16.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-17.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-18.jpg",
+      "alt": "",
+      "w": 1600,
+      "h": 900
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-19.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    },
+    {
+      "src": "./assets/events/camp-2026-11-22/photo-20.jpg",
+      "alt": "",
+      "w": 1200,
+      "h": 1600
+    }
+  ],
+  "works": [],
+  "sections": [
+    "video",
+    "text",
+    "photos"
+  ]
+}
