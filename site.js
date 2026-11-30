@@ -97,7 +97,7 @@
       document.head.append(script);
     };
     const schedule = () => {
-      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 2500 });
+      if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 800 });
       else setTimeout(load, 800);
     };
     /* 跨断点重挂：手机版粒子数按面积缩过，直接改成桌面尺寸会偏稀。 */
