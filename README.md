@@ -2,9 +2,12 @@
 
 面向青少年的 AI 实践课程官网。正式网址 [youngmakers.com.cn](https://youngmakers.com.cn/)。
 
+更新日期 2026-12-12。
+
 | 需求 | 命令或位置 |
 | --- | --- |
-| 365 社群详情页内容图 | `site/public/assets/community/365-overview.png`（来自 `品牌物料/08_社群海报_365/` 的反面 v6，改稿后同步覆盖） |
+| 365 天 AI 家庭学习系统 | 首页「我们的课程」第二项，正文和 50 个课位在 `site/public/index.html` 的 `data-detail="community"`。口径来自团队飞书 V2 大纲 2026-12-11 版本，课程分批开放。 |
+| 365 课程海报 | `site/public/assets/community/` 内 4 张 JPG，正文后展示，可点击查看原图。3 张 935×1683、1 张 1280×1599，sRGB，原图等比展示。 |
 | 修改官网 | `site/public/index.html`、`site.css`、`site.js`，活动详情为 `event.html`、`event.js` |
 | 本地静态预览 | `npm run build:static`，再运行 `python3 -m http.server 8767 --bind 127.0.0.1 -d dist/static`，Chrome 打开 [127.0.0.1:8767](http://127.0.0.1:8767/) |
 | 离线 HTML | `node site/build-demo.mjs` 生成 `site-demo.html` 和 `event-demo.html`，另有 `preview/` 副本 |

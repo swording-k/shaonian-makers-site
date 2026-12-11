@@ -1876,6 +1876,69 @@ a.program-row { text-decoration:none; color:inherit; }
 .course-fold .lesson-grid,.course-fold .module-grid { margin:0 0 25px; border:0; }
 .course-fold .lesson-grid > div,.course-fold .module-grid > div { background:#f6f9fe; }
 
+.community-catalog {
+  display: grid;
+  gap: 22px 32px;
+  padding: 4px 0 26px;
+}
+.community-catalog h5 {
+  margin: 0 0 8px;
+  color: #244477;
+  font-size: 1rem;
+}
+.community-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.community-lessons li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  align-items: baseline;
+  padding-block: 8px;
+  border-bottom: 1px solid #e4ebf6;
+  color: #354662;
+  line-height: 1.55;
+}
+.community-lessons li > span:first-child {
+  color: #4265b5;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.community-catalog > p {
+  margin: 0;
+  color: #4a5a73;
+  line-height: 1.7;
+}
+.community-benefits {
+  padding-inline-start: 1.3em;
+  margin: 18px 0;
+  color: #d7e4ff;
+  line-height: 1.7;
+}
+.community-benefits li + li { margin-top: 7px; }
+.community-posters .poster-pair {
+  align-items: start;
+  padding-top: 0;
+}
+.community-posters .poster-pair a {
+  display: block;
+  border-radius: 14px;
+}
+.community-posters .poster-pair a:focus-visible {
+  outline: 2px solid #244db3;
+  outline-offset: 4px;
+}
+@media (min-width: 768px) {
+  .community-catalog:has(> div + div),
+  .community-benefits {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .community-benefits { gap: 7px 30px; }
+  .community-benefits li + li { margin-top: 0; }
+}
+
 html.course-dialog-open { overflow: hidden; }
 #course-dialog {
   width: min(960px, calc(100% - 40px));
