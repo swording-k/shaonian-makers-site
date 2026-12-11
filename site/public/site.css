@@ -1876,6 +1876,7 @@ a.program-row { text-decoration:none; color:inherit; }
 .course-fold .lesson-grid,.course-fold .module-grid { margin:0 0 25px; border:0; }
 .course-fold .lesson-grid > div,.course-fold .module-grid > div { background:#f6f9fe; }
 
+[data-detail="community"] .fold-title small { color: #586882; }
 .community-catalog {
   display: grid;
   gap: 22px 32px;
