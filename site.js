@@ -34,7 +34,7 @@
       height: host.parentElement.clientHeight, showComposer: true,
       fishCount: 100, sharks: [{kind: 'hammerhead', size: 1}, {kind: 'classic', size: .8}],
       onSubmit: () => {
-        document.dispatchEvent(new Event('open-wecom-consultation'));
+        document.dispatchEvent(new Event('open-support-consultation'));
       },
     });
     const root = ocean.root;
@@ -43,7 +43,7 @@
     input.placeholder = '比如，做一个会游动的海洋世界…';
     input.setAttribute('aria-label', '写下你的作品想法');
     root.querySelector('.ao-send').setAttribute('aria-label', '发送作品想法');
-    root.querySelector('.ao-hint').textContent = '发送后添加企微咨询';
+    root.querySelector('.ao-hint').textContent = '发送后可添加许老师微信咨询';
     root.querySelector('.ao-history-wrap').hidden = true;
     root.querySelector('.ao-add').hidden = true;
     root.querySelector('.ao-voice').hidden = true;
@@ -325,8 +325,8 @@
     const note = el('qr-lightbox-note');
     if (!dialog) return;
     const sources = {
-      wecom: { note: '长按或使用微信扫一扫添加企业微信', alt: '少年创想家企业微信名片大图' },
-      channels: { note: '长按或使用微信扫一扫关注视频号', alt: '老师视频号名片大图' },
+      support: { title: '添加许老师微信', alt: '许老师客服微信二维码', download: '少年创想家-许老师客服微信.jpg' },
+      channels: { title: '关注视频号', alt: '老师视频号名片大图', download: '少年创想家-视频号.jpg' },
     };
     const open = (key, community = false) => {
       const source = sources[key];
@@ -334,20 +334,22 @@
       if (!source || !thumbnail) return;
       image.src = thumbnail.currentSrc || thumbnail.src;
       image.alt = source.alt;
+      image.setAttribute('width', thumbnail.getAttribute('width'));
+      image.setAttribute('height', thumbnail.getAttribute('height'));
       el('qr-lightbox-title').textContent = community
-        ? '添加企微，了解并加入社群' : key === 'wecom' ? '添加企业微信' : '关注视频号';
+        ? '添加许老师微信，了解如何加入社群' : source.title;
       note.textContent = '长按图片可保存到相册或识别二维码；也可点击下方下载图片。';
       el('qr-download').href = image.src;
-      el('qr-download').download = key === 'wecom' ? '少年创想家-企业微信.jpg' : '少年创想家-视频号.jpg';
+      el('qr-download').download = source.download;
       dialog.showModal();
     };
     document.querySelectorAll('.qr-thumb').forEach((button) => {
       button.addEventListener('click', () => open(button.dataset.lightbox));
     });
-    document.querySelectorAll('[data-course-consult]').forEach(button => button.addEventListener('click', () => open('wecom', !!button.closest('[data-detail="community"]'))));
-    document.addEventListener('open-wecom-consultation', () => {
-      open('wecom');
-      el('qr-lightbox-title').textContent = '添加企业微信，聊聊你的作品想法';
+    document.querySelectorAll('[data-course-consult]').forEach(button => button.addEventListener('click', () => open('support', !!button.closest('[data-detail="community"]'))));
+    document.addEventListener('open-support-consultation', () => {
+      open('support');
+      el('qr-lightbox-title').textContent = '添加许老师微信，聊聊你的作品想法';
       note.textContent = '长按保存或扫码添加，将你的想法发给老师，了解课程详情。';
     });
     el('qr-close').addEventListener('click', () => dialog.close());
