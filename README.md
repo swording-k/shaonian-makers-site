@@ -8,6 +8,7 @@
 | --- | --- |
 | 365 天 AI 家庭学习系统 | 首页「我们的课程」第二项，正文和 50 个课位在 `site/public/index.html` 的 `data-detail="community"`。口径来自团队飞书 V2 大纲 2026-12-11 版本，课程分批开放。 |
 | 365 课程海报 | `site/public/assets/community/` 内 4 张 JPG，正文后展示，可点击查看原图。3 张 935×1683、1 张 1280×1599，sRGB，原图等比展示。 |
+| 官网客服微信 | `site/public/assets/wechat-support-card.jpg`，888×1131，sRGB。联系区、首页作品想法、课程咨询和二维码下载共用许老师客服名片。 |
 | 修改官网 | `site/public/index.html`、`site.css`、`site.js`，活动详情为 `event.html`、`event.js` |
 | 本地静态预览 | `npm run build:static`，再运行 `python3 -m http.server 8767 --bind 127.0.0.1 -d dist/static`，Chrome 打开 [127.0.0.1:8767](http://127.0.0.1:8767/) |
 | 离线 HTML | `node site/build-demo.mjs` 生成 `site-demo.html` 和 `event-demo.html`，另有 `preview/` 副本 |
@@ -27,7 +28,7 @@
 
 既有 GitHub Pages 由远端 `main` 根目录发布，默认地址是 [GitHub Pages 项目页](https://swording-k.github.io/shaonian-makers-site/)。自定义域名通过仓库 Pages 配置关联，发布时保留 `CNAME`。本地源码与远端发布分支曾使用不同历史，先核对目标分支和站点产物再更新。最新验证记录见 [交接](docs/HANDOFF.md)。
 
-切换国内托管前，先用新服务的预览地址检查首屏、企微二维码和活动返回，再根据新托管方要求变更 DNS 和 HTTPS。
+切换国内托管前，先用新服务的预览地址检查首屏、客服微信二维码和活动返回，再根据新托管方要求变更 DNS 和 HTTPS。
 
 ## 开发入口
 
