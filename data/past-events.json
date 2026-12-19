@@ -2,6 +2,14 @@
   "updatedAt": "2026-11-30T12:24:55.521Z",
   "events": [
     {
+      "id": "experience-2026-12-19",
+      "title": "12 月 19 日 · 线下 AI 体验课",
+      "date": "2026年12月19日",
+      "cover": "./assets/brand-wave-512.png",
+      "summary": "查看本次线下体验课的 AI 创作实践资料。",
+      "articleUrl": "https://tcnc5bt9avms.feishu.cn/wiki/CNXRw52imiqKTEkKTWxcNVjXntf"
+    },
+    {
       "id": "camp-2026-11-29",
       "title": "11 月 29 日 · 青少年 AI 一日营",
       "date": "2026年11月29日",
